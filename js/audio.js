@@ -30,6 +30,7 @@ const Snd = {
   hit(w) { const r = .9 + Math.random() * .2; this.tone('sine', (150 + 30 * w) * r, 42, .1 + w * .16, .5 + w * .4, w > .8); this.hiss('lowpass', 2600 * r, 260, .07 + w * .07, .5 + w * .4, w > .5); this.hiss('highpass', 2600, 1700, .035, .24 + w * .16); },
   upper() { this.tone('sine', 210, 30, .55, 1, true); this.tone('triangle', 96, 26, .8, .5, true); this.hiss('lowpass', 5200, 150, .34, 1, true); },
   block() { this.tone('sine', 118, 60, .08, .4); this.hiss('lowpass', 850, 220, .08, .5); },
+  anvil() { for (const [f, v, d, at] of [[1240, .2, .5, 0], [2130, .13, .7, 0], [3370, .08, .45, 0], [1240, .07, .3, .17], [2130, .05, .4, .17]]) this.tone('triangle', f, f * .996, d, v, true, at, .001); this.hiss('highpass', 3200, 1800, .04, .25); this.tone('sine', 150, 60, .09, .35); },
   waist() { this.tone('sine', 92, 44, .12, .55); this.hiss('lowpass', 520, 130, .11, .6); },
   whoosh(w) { this.hiss('bandpass', 500 + w * 200, 1500, .11 + w * .05, .1 + w * .1); },
   bell(n = 1) { for (let i = 0; i < n; i++) for (const [m, v, d] of [[1, .3, 1.8], [2.41, .16, 1.2], [3.93, .1, .7], [5.6, .05, .4]]) this.tone('sine', 640 * m, 636 * m, d, v, true, i * .32); },

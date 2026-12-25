@@ -12,7 +12,11 @@
 <div id="grain" aria-hidden="true"></div>
 <main id="ui"></main>
 <div id="wallet" hidden><span class="w-tro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h4v3a5 5 0 0 1-4.6 5A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 7.6 13 5 5 0 0 1 3 8V5h4zM5 7v1a3 3 0 0 0 2 2.8V7zm14 0h-2v3.8A3 3 0 0 0 19 8z"/></svg><b id="wT">0</b></span><span class="w-won"><b id="wM">0</b>원</span></div>
-<div id="notice" role="status" hidden><small>서버 알림</small><p id="noticeT"></p></div>
+<div id="notice" role="status" hidden>
+  <svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="hm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9dee2"/><stop offset=".42" stop-color="#8b949b"/><stop offset="1" stop-color="#434a51"/></linearGradient><linearGradient id="hw" x1="0" x2="1"><stop offset="0" stop-color="#b9793f"/><stop offset="1" stop-color="#6e4020"/></linearGradient></defs>
+    <g class="hammer"><g transform="rotate(-38 48 48)" stroke="#120c0a" stroke-width="4" stroke-linejoin="round"><path d="M43 34h10l2 54q-7 5-14 0z" fill="url(#hw)"/><path d="M41.500 72h13l.5 10H41z" fill="#5a1a20"/><path d="M20 10h40l18 9v11l-18 8H20q-5-14 0-28z" fill="url(#hm)"/><path d="M40 8h16v32H40z" fill="#c9a45c"/><path d="M12 9h10v30H12q-4-15 0-30z" fill="#aab2b8"/></g><path d="M25 33l13-10" stroke="#fff6d8" stroke-width="3" stroke-linecap="round" opacity=".75"/></g>
+    <g class="sparks" stroke="#ffd27a" stroke-width="4" stroke-linecap="round"><path d="M10 58l-7 3M15 71l-6 7M28 78l-2 9"/></g></svg>
+  <b>:</b><p id="noticeT"></p></div>
 <div id="veil" aria-hidden="true"></div>
 <div id="boot"><p>준비 중</p><span><i></i></span></div>
 <button id="skip" hidden>건너뛰기</button>
@@ -31,6 +35,7 @@
 <div id="events" hidden></div>
 <div id="turn"><i></i><h2>가로로 돌려 주세요</h2><p>돌려도 그대로면 휴대폰의 화면 회전 잠금을 꺼 주세요.</p><button class="go" id="turnGo">가로 화면으로 바꾸기</button><button class="back" id="turnNo">그냥 세로로 하기</button></div>
 <script src="js/motions.js"></script>
+<script src="js/patterns.js"></script>
 <script src="js/fighter.js"></script>
 <script src="js/data.js"></script>
 <script src="js/gloves.js"></script>

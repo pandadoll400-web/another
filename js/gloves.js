@@ -29,7 +29,29 @@ const GLOVES = [
   { id: 'another', name: '어나더',     r: 5, price: 30000, hp: 36, dmg: 45, tro: 120, c: [234, 226, 208], cuff: [150, 18, 28], pat: 'eclipse', a: [150, 18, 28], line: '또 하나의 나를 이긴 사람만 낀다.' },
   { id: 'snow',    name: '첫눈',       r: 6, price: 15000, hp: 50, dmg: 42, tro: 150, c: [188, 206, 216], cuff: [40, 54, 78], pat: 'snow', a: [38, 66, 104], line: '녹기 전에 잡은 사람의 것.' },
   { id: 'comet',   name: '혜성',       r: 6, price: 18000, hp: 42, dmg: 52, tro: 150, c: [24, 30, 58], cuff: [168, 184, 204], pat: 'comet', a: [220, 234, 246], line: '다음에 언제 올지는 아무도 모른다.' },
-  { id: 'crown',   name: '왕관',       r: 6, price: 20000, hp: 50, dmg: 50, tro: 160, c: [92, 12, 34], cuff: [232, 224, 206], pat: 'crown', a: [244, 206, 116], line: '왕은 매번 바뀐다. 왕관은 하나다.' }
+  { id: 'crown',   name: '왕관',       r: 6, price: 20000, hp: 50, dmg: 50, tro: 160, c: [92, 12, 34], cuff: [232, 224, 206], pat: 'crown', a: [244, 206, 116], line: '왕은 매번 바뀐다. 왕관은 하나다.' },
+  // 등급마다 세 개씩 더한 것
+  { id: 'alley', name: '골목', r: 0, price: 280, hp: 4, dmg: 3, tro: 0, c: [70,74,70], cuff: [126,44,36], pat: '', a: [226,214,190], line: '넘어진 곳에서 주웠다.' },
+  { id: 'sand', name: '모래주머니', r: 0, price: 300, hp: 5, dmg: 1, tro: 0, c: [172,146,104], cuff: [92,72,50], pat: '', a: [226,214,190], line: '맞는 데에는 익숙하다.' },
+  { id: 'payday', name: '첫 월급', r: 0, price: 380, hp: 2, dmg: 3, tro: 5, c: [46,84,66], cuff: G_BONE, pat: 'band', a: [214,190,130], line: '다 써 버리고 이것만 남았다.' },
+  { id: 'sea', name: '밤바다', r: 1, price: 820, hp: 9, dmg: 4, tro: 10, c: [26,44,72], cuff: [150,164,178], pat: 'sea', a: [196,212,222], line: '파도 소리에 맞춰 숨을 쉰다.' },
+  { id: 'nail', name: '녹슨 못', r: 1, price: 900, hp: 4, dmg: 9, tro: 10, c: [74,68,66], cuff: [112,60,34], pat: 'nail', a: [188,104,58], line: '한번 박히면 빠지지 않는다.' },
+  { id: 'maple', name: '단풍', r: 1, price: 980, hp: 6, dmg: 7, tro: 15, c: [70,40,30], cuff: [196,150,84], pat: 'maple', a: [214,96,42], line: '지기 직전이 가장 붉다.' },
+  { id: 'web', name: '거미줄', r: 2, price: 2100, hp: 13, dmg: 10, tro: 25, c: [44,40,54], cuff: [146,140,152], pat: 'web', a: [208,204,214], line: '들어온 주먹은 나가지 못한다.' },
+  { id: 'viper', name: '독사', r: 2, price: 2400, hp: 9, dmg: 15, tro: 25, c: [30,48,36], cuff: G_COAL, pat: 'snake', a: [162,190,82], line: '물린 줄도 모르고 쓰러진다.' },
+  { id: 'amethyst', name: '자수정', r: 2, price: 2600, hp: 13, dmg: 12, tro: 30, c: [50,36,66], cuff: G_BONE, pat: 'gem', a: [176,140,206], line: '어두운 굴에서 혼자 자랐다.' },
+  { id: 'panther', name: '흑표', r: 3, price: 5100, hp: 15, dmg: 21, tro: 45, c: [26,25,30], cuff: [74,70,76], pat: 'panther', a: [222,190,92], line: '보였을 때는 이미 늦었다.' },
+  { id: 'wave', name: '파도', r: 3, price: 5200, hp: 21, dmg: 15, tro: 45, c: [26,62,92], cuff: G_BONE, pat: 'wave', a: [214,226,224], line: '밀려날수록 크게 돌아온다.' },
+  { id: 'forge', name: '대장간', r: 3, price: 5600, hp: 18, dmg: 19, tro: 50, c: [66,44,36], cuff: [40,36,38], pat: 'forge', a: [246,156,64], line: '두드려 맞을수록 단단해진다.' },
+  { id: 'whitedragon', name: '백룡', r: 4, price: 11500, hp: 31, dmg: 24, tro: 70, c: [72,96,118], cuff: [226,230,232], pat: 'coil', a: [238,242,240], line: '구름 위에서 내려온 적이 없다.' },
+  { id: 'fox', name: '구미호', r: 4, price: 12000, hp: 24, dmg: 31, tro: 70, c: [112,26,40], cuff: [240,226,206], pat: 'fox', a: [250,226,190], line: '꼬리를 세는 사이에 끝난다.' },
+  { id: 'thunder', name: '천둥신', r: 4, price: 13000, hp: 28, dmg: 28, tro: 75, c: [42,38,74], cuff: G_GOLD, pat: 'thunder', a: [246,208,110], line: '북이 울리면 하늘이 갈라진다.' },
+  { id: 'abyss', name: '심연', r: 5, price: 28000, hp: 45, dmg: 35, tro: 120, c: [8,16,24], cuff: [6,9,14], pat: 'abyss', a: [96,206,204], line: '들여다보면 저쪽도 이쪽을 본다.' },
+  { id: 'mirror', name: '거울', r: 5, price: 29500, hp: 38, dmg: 42, tro: 125, c: [142,152,164], cuff: [40,42,50], pat: 'mirror', a: [236,242,248], line: '때린 만큼 네가 보인다.' },
+  { id: 'lastbell', name: '마지막 종', r: 5, price: 31000, hp: 40, dmg: 43, tro: 125, c: [60,14,20], cuff: [196,152,76], pat: 'bell', a: [232,188,102], line: '이 종이 울리면 아무도 일어나지 못했다.' },
+  { id: 'blossom', name: '벚꽃', r: 6, price: 16000, hp: 48, dmg: 46, tro: 155, c: [92,52,70], cuff: [244,224,228], pat: 'blossom', a: [250,206,216], line: '이 분을 피고 진다.' },
+  { id: 'fireworks', name: '불꽃놀이', r: 6, price: 18000, hp: 44, dmg: 52, tro: 155, c: [20,20,40], cuff: [172,40,46], pat: 'burst', a: [255,214,120], line: '모두가 고개를 든 순간.' },
+  { id: 'dragoneye', name: '용의 눈', r: 6, price: 20000, hp: 52, dmg: 48, tro: 160, c: [34,72,52], cuff: [206,164,88], pat: 'eye', a: [244,170,48], line: '한 번 뜨면 이 분 뒤에 감는다.' }
 ];
 /* 지금 한정 판매 중인 글러브 */
 const limitedNow = () => GLOVES.filter(g => g.r === 6 && Abuse.on('lim_' + g.id));
