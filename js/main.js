@@ -14,7 +14,7 @@ const Game = {
   start(cfg) {
     const d = Save.d, vs = cfg.kind === 'versus', me = cfg.me || new Boxer('도전자', d.st, myLook(), 490, 1), foe = cfg.you || new Boxer(cfg.foe.name, cfg.foe.st, cfg.foe.look, 790, -1);
     if (d.champion && !vs) me.name = '챔피언';
-    if (cfg.kind === 'story') foe.pow *= FOE_POW;
+    if (cfg.kind === 'story') foe.pow *= FOE_POW; if (!vs) evenStamina(me, foe);
     const gv = myGlove(); if (!vs) { me.maxHp *= 1 + gv.hp / 100; me.hp = me.maxHp; me.pow *= 1 + gv.dmg / 100; } Upper.on = false; this.lastDown = null; this.acc = 0;
     this.introT = cfg.kind === 'warm' || this.noIntro ? 0 : 2.5; veil(); if (this.introT) Snd.lamp();
     this.cfg = cfg; this.me = me; this.foe = foe; this.paused = false; FX.reset(); FX.cam = { x: 640, y: 360, z: 1 }; this.note = null;
