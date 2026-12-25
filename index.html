@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070607">
+<title>어나더 파이터</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="grain" aria-hidden="true"></div>
+<main id="ui"></main>
+<div id="wallet" hidden><span class="w-tro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h4v3a5 5 0 0 1-4.6 5A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 7.6 13 5 5 0 0 1 3 8V5h4zM5 7v1a3 3 0 0 0 2 2.8V7zm14 0h-2v3.8A3 3 0 0 0 19 8z"/></svg><b id="wT">0</b></span><span class="w-won"><b id="wM">0</b>원</span></div>
+<div id="notice" role="status" hidden><small>서버 알림</small><p id="noticeT"></p></div>
+<div id="veil" aria-hidden="true"></div>
+<div id="boot"><p>준비 중</p><span><i></i></span></div>
+<button id="skip" hidden>건너뛰기</button>
+<div id="pad" hidden>
+  <div class="left">
+    <div id="stick" role="group" aria-label="이동 조이스틱"><i></i></div>
+    <button data-hold="guard">가드</button><div id="dodge" role="group" aria-label="무빙. 누르면 머리 빼기, 아래로 숙이기, 옆으로 허리 막기"><i>무빙</i><b></b><b></b><b></b></div>
+  </div>
+  <div class="right">
+    <button data-skill="0"></button><button data-skill="1"></button><button data-tap="upper" class="red">어퍼</button>
+    <button data-tap="lowKick">로우킥</button><button data-tap="highKick">하이킥</button>
+    <button data-tap="body">바디</button><button data-tap="hook">훅</button><button data-tap="straight">스트</button><button data-tap="jab">잽</button>
+  </div>
+</div>
+<button id="pauseBtn" hidden aria-label="일시정지"><i></i><i></i></button>
+<div id="events" hidden></div>
+<div id="turn"><i></i><h2>가로로 돌려 주세요</h2><p>돌려도 그대로면 휴대폰의 화면 회전 잠금을 꺼 주세요.</p><button class="go" id="turnGo">가로 화면으로 바꾸기</button><button class="back" id="turnNo">그냥 세로로 하기</button></div>
+<script src="js/motions.js"></script>
+<script src="js/fighter.js"></script>
+<script src="js/data.js"></script>
+<script src="js/gloves.js"></script>
+<script src="js/save.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/cutscenes.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/net.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/versus.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
