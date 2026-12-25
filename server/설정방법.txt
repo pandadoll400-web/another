@@ -4,16 +4,21 @@
 비밀 키는 채팅, GitHub, 게임 파일에 절대 붙여넣지 않는다. Cloudflare의 Secret에만 넣는다.
 
 [1] 시험 결제 (진짜 돈은 나가지 않는다)
- 1. GitHub 저장소 Settings > Pages에서 main 브랜치를 켠다.
+ 부모님이 계실 때
+ 1. 토스페이먼츠 개발자센터(https://developers.tosspayments.com)에 부모님 이메일로 가입한다. 토스 앱은 필요 없다.
+    "API 개별 연동 키"에 test_ck_... 와 test_sk_... 가 있는지 확인한다. 계약 신청은 하지 않는다.
+ 2. Cloudflare(https://dash.cloudflare.com/sign-up)에 가입한다. 무료 요금제를 쓴다.
+ 그다음
+ 3. GitHub 저장소 Settings > Pages에서 main 브랜치를 켠다.
     게임 주소: https://pandadoll400-web.github.io/another/
- 2. Firebase 콘솔 > Realtime Database > 규칙에 firebase/database.rules.json 전체를 붙여넣고 게시한다.
- 3. Firebase 콘솔 > 프로젝트 설정 > 서비스 계정에서 새 비공개 키를 만든다. (파일을 남에게 주지 않는다)
- 4. Firebase 콘솔 > Authentication > 설정 > 승인된 도메인에 pandadoll400-web.github.io를 넣는다.
- 5. 토스페이먼츠 개발자센터에 가입해 "API 개별 연동 키"의 테스트 키 두 개를 확인한다. (test_ck_..., test_sk_...)
- 6. Cloudflare에 가입해 Worker를 만들고 server/worker.js 내용을 넣는다.
+ 4. Firebase 콘솔에서 세 가지를 한다.
+    - Realtime Database > 규칙에 firebase/database.rules.json 전체를 붙여넣고 게시한다.
+    - Authentication > 설정 > 승인된 도메인에 pandadoll400-web.github.io를 넣는다.
+    - 프로젝트 설정 > 서비스 계정에서 새 비공개 키를 만든다. (파일을 남에게 주지 않는다)
+ 5. Cloudflare에서 Worker를 만들고 server/worker.js 내용을 넣는다.
     변수: MODE=test, ORIGIN=https://pandadoll400-web.github.io, TOSS_CLIENT=test_ck_...
-    비밀(Secret): TOSS_SECRET=test_sk_..., FB_ACCOUNT=3번 파일 내용 전체
- 7. js/pay.js의 url에 Worker 주소를 넣는다. 시험 중에는 weqwxe3 계정만 살 수 있다.
+    비밀(Secret): TOSS_SECRET=test_sk_..., FB_ACCOUNT=4번에서 받은 파일 내용 전체
+ 6. js/pay.js의 url에 Worker 주소를 넣는다. 시험 중에는 weqwxe3 계정만 살 수 있다.
 
 [2] 진짜 결제를 켜기 전에 (어른이 확인)
  - 사업자등록, 토스페이먼츠 계약과 심사
