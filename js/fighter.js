@@ -403,7 +403,7 @@ const Sprite = {
   },
   head(c, look, st) {
     const o = Math.round((st.open || 0) * 2) / 2, b = Math.round((st.bruise || 0) * 4) / 4;
-    const key = ['h', look.skin, look.hair, look.hairStyle, look.beard, look.scar, o, b, !!st.closed, !!st.angry].join('|');
+    const key = ['h', look.skin, look.hair, look.hairStyle, look.beard, look.scar, look.band, o, b, !!st.closed, !!st.angry].join('|');
     c.drawImage(this.get(key, 96, 100, 48, 52, q => drawHead(q, look, { open: o, bruise: b, closed: st.closed, angry: st.angry })), -48, -52, 96, 100);
   },
   glove(c, x, y, a, look, near, bare) {

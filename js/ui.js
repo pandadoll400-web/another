@@ -26,9 +26,9 @@ const UI = {
     Game.mode = 'menu'; Snd.room(0); this.preview = null; this.armed = false;
     const d = Save.d, began = d.wins + d.losses > 0;
     this.show('menu', `<section class="screen"><h1>어나더<br>파이터</h1><div class="rule"></div>
-      <p class="dim num">${began ? `${d.wins}승 ${d.losses}패 ${d.kos}KO${d.champion ? ', 챔피언' : ''}` : '첫 경기를 기다리는 중'}</p><button class="acct" data-go="account">${NET.user ? safe(NET.user.name || '선수') + (NET.synced ? ' 접속 중' : ' 연결 중') : '로그인하고 기록 지키기'}</button>
+      <p class="dim num">${began ? `${d.wins}승 ${d.losses}패 ${d.kos}KO${d.stage >= FOES.length ? ', 세계 챔피언' : d.champion ? ', 챔피언' : ''}` : '첫 경기를 기다리는 중'}</p><button class="acct" data-go="account">${NET.user ? safe(NET.user.name || '선수') + (NET.synced ? ' 접속 중' : ' 연결 중') : '로그인하고 기록 지키기'}</button>
       <nav class="menu home"><button data-go="card">${began ? '다음 경기' : '첫 경기'}</button><button data-go="shop">상점${limitedNow().length ? ' <span class="badge">한정 판매</span>' : lucky() ? ' <span class="badge">2배럭</span>' : d.shopSeen !== shopTurn() ? ' <span class="badge">새 상품</span>' : ''}</button><button data-go="gym">체육관</button><button data-go="road">트로피${this.waiting() ? ` <span class="badge">받을 보상 ${this.waiting()}</span>` : ''}</button>
-      ${d.champion ? '<button data-go="endless">끝없는 도전</button>' : ''}<button data-go="friend">친구 대전</button>${NET.admin ? '<button data-go="admin">어드민</button>' : ''}<button data-go="options">설정</button></nav></section>`);
+      ${this.endlessOpen() ? '<button data-go="endless">끝없는 도전</button>' : ''}<button data-go="friend">친구 대전</button>${NET.admin ? '<button data-go="admin">어드민</button>' : ''}<button data-go="options">설정</button></nav></section>`);
   },
   options() {
     const d = Save.d;
@@ -49,21 +49,23 @@ const UI = {
 
   card(i) {
     Game.mode = 'menu';
-    this.foeI = i === undefined ? Math.min(Save.d.stage, 5) : +i;
+    this.foeI = i === undefined ? Math.min(Save.d.stage, FOES.length - 1) : +i;
     const f = FOES[this.foeI], st = Save.d.stage, beaten = this.foeI < st; this.preview = { look: f.look, anim: null, dir: -1 };
     this.show('card', `<section class="screen"><div class="top"><h2>대진표</h2><button class="back" data-go="menu">뒤로</button></div>
       <ol class="ladder">${FOES.map((q, k) => `<li><button data-go="card" data-arg="${k}" class="${k === this.foeI ? 'on' : ''}" ${k > st ? 'disabled' : ''}><span class="num">${k + 1}</span><b>${k > st ? '미정' : q.name}</b><span>${k < st ? '승리' : k > st ? '' : q.tag}</span></button></li>`).join('')}</ol>
       <div class="foe"><p>${f.line}</p><p class="dim num" style="font:14px var(--sans)">${f.tag}, 상금 ${won(beaten ? f.prize / 2 : f.prize)}${beaten ? ' (재대결)' : ''}</p></div>
-      <button class="go" data-go="fight">링에 오르기</button></section>`);
+      <button class="go" data-go="fight">링에 오르기</button></section>`, () => { const l = $('.ladder'), e = l.children[this.foeI]; l.scrollTop = e.offsetTop - l.offsetTop - (l.clientHeight - e.offsetHeight) / 2; });
   },
   fight() { const f = FOES[this.foeI]; this.tryStart({ foe: f, kind: 'story', i: this.foeI }); },
+  /* 끝없는 도전은 대진표의 열다섯 번째 상대까지 이겨야 열린다. 예전에 하던 사람도 같다 */
+  endlessOpen() { return Save.d.stage >= ENDLESS_AT; },
   endless() {
-    Game.mode = 'menu'; const n = Save.d.streak, f = endlessFoe(n); this.preview = { look: f.look, anim: null, dir: -1 };
+    if (!this.endlessOpen()) return this.menu(); Game.mode = 'menu'; const n = Save.d.streak, f = endlessFoe(n); this.preview = { look: f.look, anim: null, dir: -1 };
     this.show('endless', `<section class="screen"><div class="top"><h2>끝없는 도전</h2><button class="back" data-go="menu">뒤로</button></div>
       <p class="num">방어 ${n}회 <span class="dim">최고 ${Save.d.best}회</span></p><div class="rule"></div><h2>${f.name}</h2><p class="dim">${f.tag}</p>
       <div class="foe"><p>${f.line}</p><p class="dim num" style="font:14px var(--sans)">상금 ${won(f.prize)}. 지면 방어 횟수가 처음으로 돌아간다.</p></div><button class="go" data-go="fightE">링에 오르기</button></section>`);
   },
-  fightE() { this.tryStart({ foe: endlessFoe(Save.d.streak), kind: 'endless', i: Save.d.streak }); },
+  fightE() { if (!this.endlessOpen()) return this.menu(); this.tryStart({ foe: endlessFoe(Save.d.streak), kind: 'endless', i: Save.d.streak }); },
   tryStart(cfg) {
     if (Save.d.taught && Save.d.kicks && Save.d.moves) return Game.start(cfg);
     this.preview = null;

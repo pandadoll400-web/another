@@ -52,7 +52,7 @@ const Game = {
     const got0 = o.win ? trophyFor(cfg.kind, cfg.kind === 'story' && cfg.i < d.stage, before, o.how === 'KO') : 0, extra = Math.round(got0 * myGlove().tro / 100), mul = Abuse.on('trophy2') ? 2 : 1, got = (got0 + extra) * mul; d.trophy += got;
     if (cfg.kind === 'endless') { prize = o.win ? cfg.foe.prize : Math.round(cfg.foe.prize * .3 / 10) * 10; if (o.win) { d.streak++; d.best = Math.max(d.best, d.streak); } else d.streak = 0; }
     else { const again = cfg.i < d.stage; prize = o.win ? (again ? cfg.foe.prize / 2 : cfg.foe.prize) : Math.round(cfg.foe.prize * .3 / 10) * 10;
-      if (o.win && !again) { d.stage = Math.min(6, d.stage + 1); if (cfg.i === 5 && !d.champion) { d.champion = true; crown = true; } } }
+      if (o.win && !again) { d.stage = Math.min(FOES.length, d.stage + 1); if (cfg.i === 5 && !d.champion) { d.champion = true; crown = true; } } }
     d.money += prize; if (o.win) { d.wins++; if (o.how === 'KO') d.kos++; } else d.losses++; Save.put();
     this.clearPad(); this.mode = 'after'; const show = () => { this.mode = 'after'; veil(); UI.result({ over: o, me: this.me, foe: this.foe, prize, got, extra, mul, kind: cfg.kind, streak: before }); };
     if (crown) { this.mode = 'cut'; $('#skip').hidden = false; Cut.play('ending', () => { $('#skip').hidden = true; show(); }); } else show();

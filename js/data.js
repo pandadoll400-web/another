@@ -58,7 +58,8 @@ const TRAIN = [
   { id: 'hp',  name: '맷집',   desc: '최대 체력' },
   { id: 'sta', name: '지구력', desc: '스태미나와 회복' }
 ];
-const TRAIN_MAX = 10;
+const TRAIN_MAX = 20;
+const ENDLESS_AT = 15;           // 이만큼 이겨야 끝없는 도전이 열린다
 const trainCost = lv => 80 + lv * 55 + lv * lv * 8;
 
 const RED = [156, 22, 30], IVORY = [224, 212, 188], INK = [36, 33, 36];
@@ -90,6 +91,50 @@ const FOES = [
     look: { skin: [184, 130, 98], glove: INK, cuff: IVORY, trunk: INK, trim: IVORY, boot: INK, hair: [28, 24, 25], beard: .55, scar: true, bulk: 1.18 },
     ai: { react: .23, aggr: .62, guard: .5, weave: .36, counter: .6, dist: 262, adapt: .75, combos: [['jab', 'straight'], ['jab', 'body', 'hook'], ['jab', 'straight', 'hook'], ['body', 'upper'], ['liver'], ['guardBreak'], ['dashUpper'], ['finalUpper'], ['lowKick', 'straight'], ['jab', 'highKick']], skills: ['liver', 'guardBreak', 'dashUpper', 'finalUpper'] } }
 ];
+
+/* 챔피언이 된 뒤의 상대들 */
+FOES.push(
+  { name: '서이룬', tag: '왼손의 유령', line: '왼손이 먼저 닿고, 모습은 나중에 보인다.', venue: 0, prize: 6000,
+    st: { pow: 12, spd: 11, hp: 12, sta: 10 },
+    look: { skin: [226, 180, 150], glove: [62, 74, 92], cuff: IVORY, trunk: [62, 74, 92], trim: IVORY, boot: IVORY, hair: [168, 160, 150], hairStyle: 'long', bulk: .98 },
+    ai: { react: .25, aggr: 0.64, guard: .4, weave: .3, counter: .42, dist: 315, adapt: .5, combos: [['jab'], ['jab', 'jab'], ['doubleJab'], ['jab', 'straight'], ['checkHook'], ['doubleJab', 'straight'], ['jab', 'lowKick']], skills: ['doubleJab', 'checkHook'] } },
+  { name: '곽두만', tag: '철문', line: '열리지 않는 문은 부수는 사람도 지치게 한다.', venue: 1, prize: 7000,
+    st: { pow: 14, spd: 7, hp: 14, sta: 11 },
+    look: { skin: [176, 124, 92], glove: [84, 82, 84], cuff: INK, trunk: [84, 82, 84], trim: RED, boot: INK, hair: [30, 26, 26], hairStyle: 'bald', beard: .9, bulk: 1.28 },
+    ai: { react: .24, aggr: 0.6, guard: .7, weave: .08, counter: .5, dist: 240, adapt: .5, combos: [['guardBreak'], ['jab', 'hook'], ['straight'], ['body', 'hook'], ['guardBreak', 'hook'], ['upper']], skills: ['guardBreak'] } },
+  { name: '나겸', tag: '발의 명인', line: '주먹만 보고 있으면 이미 늦었다.', venue: 0, prize: 8000,
+    st: { pow: 15.5, spd: 12, hp: 12, sta: 12 },
+    look: { skin: [140, 92, 66], glove: IVORY, cuff: RED, trunk: RED, trim: INK, boot: IVORY, hair: [28, 23, 23], band: RED, bulk: 1.03 },
+    ai: { react: .24, aggr: 0.64, guard: .36, weave: .32, counter: .4, dist: 285, adapt: .55, combos: [['lowKick'], ['lowKick', 'straight'], ['jab', 'highKick'], ['spinKick'], ['jab', 'lowKick'], ['highKick'], ['lowKick', 'highKick']], skills: ['spinKick'] } },
+  { name: '도칠성', tag: '갈비 사냥꾼', line: '얼굴은 거들떠보지도 않는다.', venue: 1, prize: 9000,
+    st: { pow: 10, spd: 10, hp: 12, sta: 13 },
+    look: { skin: [204, 150, 116], glove: [98, 26, 30], cuff: INK, trunk: INK, trim: [98, 26, 30], boot: [98, 26, 30], hair: [70, 52, 42], beard: .6, scar: true, bulk: 1.2 },
+    ai: { react: .24, aggr: 0.52, guard: .42, weave: .26, counter: .35, dist: 235, adapt: .55, combos: [['body'], ['body', 'hook'], ['liver'], ['jab', 'body'], ['body', 'body', 'upper'], ['jab', 'liver']], skills: ['liver'] } },
+  { name: '윤새벽', tag: '그림자', line: '때린 줄 알았는데 맞은 건 나였다.', venue: 2, prize: 10000,
+    st: { pow: 17, spd: 14, hp: 13, sta: 13 },
+    look: { skin: [216, 168, 136], glove: INK, cuff: INK, trunk: INK, trim: [92, 84, 78], boot: INK, hair: [24, 21, 24], hairStyle: 'long', band: IVORY, bulk: 1 },
+    ai: { react: .23, aggr: 0.58, guard: .38, weave: .55, counter: .75, dist: 285, adapt: .6, combos: [['jab'], ['counterStraight'], ['jab', 'straight'], ['checkHook'], ['hook'], ['jab', 'body']], skills: ['counterStraight', 'checkHook'] } },
+  { name: '황보강', tag: '불도저', line: '뒤로 걷는 모습을 본 사람이 없다.', venue: 1, prize: 11500,
+    st: { pow: 14, spd: 11, hp: 17, sta: 15 },
+    look: { skin: [128, 84, 62], glove: [150, 104, 52], cuff: INK, trunk: [150, 104, 52], trim: INK, boot: INK, hair: [26, 22, 22], hairStyle: 'mohawk', beard: .7, bulk: 1.3 },
+    ai: { react: .24, aggr: .7, guard: .4, weave: .16, counter: .3, dist: 210, adapt: .6, combos: [['hook', 'hook'], ['body', 'hook'], ['hook', 'body', 'hook'], ['jab', 'hook', 'upper'], ['liver'], ['lowKick', 'hook']], skills: ['liver'] } },
+  { name: '채노을', tag: '폭풍', line: '종이 울리면 끝날 때까지 멎지 않는다.', venue: 2, prize: 13000,
+    st: { pow: 13, spd: 18, hp: 13, sta: 17 },
+    look: { skin: [196, 140, 104], glove: [178, 84, 44], cuff: IVORY, trunk: IVORY, trim: [178, 84, 44], boot: [178, 84, 44], hair: [124, 58, 38], hairStyle: 'mohawk', bulk: 1 },
+    ai: { react: .22, aggr: .74, guard: .34, weave: .4, counter: .42, dist: 255, adapt: .6, combos: [['jab', 'jab', 'straight'], ['dempsey'], ['jab', 'straight', 'hook'], ['doubleJab', 'hook'], ['body', 'hook', 'upper'], ['jab', 'highKick']], skills: ['doubleJab', 'dempsey'] } },
+  { name: '문무영', tag: '턱을 부수는 손', line: '그의 경기에는 두 번째 다운이 없다.', venue: 2, prize: 15000,
+    st: { pow: 18, spd: 13, hp: 15, sta: 15 },
+    look: { skin: [168, 114, 84], glove: RED, cuff: INK, trunk: INK, trim: RED, boot: RED, hair: [150, 146, 142], beard: .5, scar: true, bulk: 1.22 },
+    ai: { react: .23, aggr: .58, guard: .44, weave: .32, counter: .5, dist: 260, adapt: .65, combos: [['dashUpper'], ['jab', 'upper'], ['body', 'upper'], ['straight'], ['jab', 'dashUpper'], ['hook', 'upper']], skills: ['dashUpper'] } },
+  { name: '독고현', tag: '읽는 자', line: '두 번 본 주먹에는 맞지 않는다.', venue: 2, prize: 17000,
+    st: { pow: 21, spd: 16, hp: 18, sta: 17 },
+    look: { skin: [220, 172, 142], glove: IVORY, cuff: [58, 52, 66], trunk: [58, 52, 66], trim: IVORY, boot: INK, hair: [196, 188, 176], bulk: 1.08 },
+    ai: { react: .21, aggr: 0.68, guard: .52, weave: .46, counter: .8, dist: 280, adapt: 1, combos: [['jab'], ['counterStraight'], ['jab', 'straight'], ['guardBreak'], ['jab', 'body', 'hook'], ['checkHook'], ['lowKick', 'straight']], skills: ['counterStraight', 'guardBreak', 'checkHook'] } },
+  { name: '천하랑', tag: '어나더', line: '모두가 이 이름 앞에서 멈췄다.', venue: 2, prize: 30000,
+    st: { pow: 20, spd: 18, hp: 22, sta: 19 },
+    look: { skin: [188, 134, 102], glove: [176, 138, 66], cuff: INK, trunk: INK, trim: [176, 138, 66], boot: INK, hair: [22, 19, 21], hairStyle: 'long', band: [176, 138, 66], beard: .45, scar: true, bulk: 1.16 },
+    ai: { react: .2, aggr: 0.7, guard: .52, weave: .44, counter: .68, dist: 262, adapt: .9, combos: [['jab', 'straight'], ['anotherRush'], ['jab', 'body', 'hook'], ['dashUpper'], ['finalUpper'], ['dempsey'], ['liver'], ['lowKick', 'straight'], ['jab', 'highKick'], ['guardBreak'], ['body', 'upper']], skills: ['anotherRush', 'dashUpper', 'dempsey', 'liver', 'guardBreak', 'finalUpper'] } }
+);
 
 /* 끝없는 도전: 앞선 상대들의 성향을 섞고 능력치를 계속 올린다 */
 const E_FAMILY = ['도', '남', '표', '구', '석', '옥', '채', '피'], E_GIVEN = ['건영', '상철', '윤재', '태오', '기혁', '우람', '세찬', '민복'];
