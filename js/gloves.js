@@ -59,7 +59,7 @@ const GLOVES = [
 const limitedNow = () => GLOVES.filter(g => g.r === 6 && Abuse.on('lim_' + g.id));
 const gloveOf = id => GLOVES.find(g => g.id === id) || GLOVES[0];
 const gloveLook = (g, base) => ({ ...base, glove: g.c, cuff: g.cuff, gpat: g.pat, gcol: g.a });
-/* 결제한 글러브는 서버에 적힌 것만 인정한다. 저장을 고쳐도 낄 수 없다 */
+/* 산 글러브는 서버에 적힌 것만 인정한다. 저장을 고쳐도 낄 수 없다 */
 const ownGlove = g => g.cash ? typeof NET !== 'undefined' && !!NET.paid[g.id] : Save.d.gloves.includes(g.id);
 const myGlove = () => { const g = gloveOf(Save.d.glove); return g.cash && !ownGlove(g) ? GLOVES[0] : g; };
 const myLook = () => gloveLook(myGlove(), PLAYER_LOOK);

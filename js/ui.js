@@ -28,7 +28,7 @@ const UI = {
     this.show('menu', `<section class="screen"><h1>어나더<br>파이터</h1><div class="rule"></div>
       <p class="dim num">${began ? `${d.wins}승 ${d.losses}패 ${d.kos}KO${d.stage >= FOES.length ? ', 세계 챔피언' : d.champion ? ', 챔피언' : ''}` : '첫 경기를 기다리는 중'}</p><button class="acct" data-go="account">${NET.user ? safe(NET.user.name || '선수') + (NET.synced ? ' 접속 중' : ' 연결 중') + (myVip().name ? ` <span class="vip">${myVip().name}</span>` : '') : '로그인하고 기록 지키기'}</button>
       <nav class="menu home"><button data-go="card">${began ? '다음 경기' : '첫 경기'}</button><button data-go="shop">상점${limitedNow().length ? ' <span class="badge">한정 판매</span>' : lucky() ? ' <span class="badge">2배럭</span>' : d.shopSeen !== shopTurn() ? ' <span class="badge">새 상품</span>' : ''}</button><button data-go="gym">체육관</button><button data-go="road">트로피${this.waiting() ? ` <span class="badge">받을 보상 ${this.waiting()}</span>` : ''}</button>
-      ${this.endlessOpen() ? '<button data-go="endless">끝없는 도전</button>' : ''}<button data-go="friend">친구 대전</button>${NET.admin ? '<button data-go="admin">어드민</button>' : ''}<button data-go="options">설정</button></nav></section>`);
+      ${this.endlessOpen() ? '<button data-go="endless">끝없는 도전</button>' : ''}<button data-go="friend">친구 대전</button>${NET.admin ? `<button data-go="admin">어드민${PAY.waiting ? ` <span class="badge">구매 신청 ${PAY.waiting}</span>` : ''}</button>` : ''}<button data-go="options">설정</button></nav></section>`);
   },
   options() {
     const d = Save.d;

@@ -51,7 +51,7 @@ const VS = {
     p = p && typeof p === 'object' ? p : {}; const st = {}, q = p.st || {}; for (const k of ['pow', 'spd', 'hp', 'sta']) st[k] = clamp(Math.floor(num(q[k])), 0, TRAIN_MAX);
     return { name: NICK_RE.test(p.name) ? p.name : '상대', st, glove: gloveOf(p.glove).id, equip: (Array.isArray(p.equip) ? p.equip : []).slice(0, 2).filter(id => SKILLS.some(s => s.id === id)), w: Math.max(0, Math.floor(num(p.w))), l: Math.max(0, Math.floor(num(p.l))) };
   },
-  /* 친구가 낀 결제 글러브와 VIP는 서버에서 확인한다. 산 적이 없으면 기본 글러브로 싸운다 */
+  /* 친구가 낀 산 글러브와 VIP는 서버에서 확인한다. 산 적이 없으면 기본 글러브로 싸운다 */
   async prove(p) {
     let paid = null; try { const who = await inTime(NET.b.get(`rooms/${this.code}/${this.host ? 'g' : 'h'}/u`), 5000); if (who) paid = await inTime(NET.b.get('paid/' + who), 5000); } catch (e) { }
     if (gloveOf(p.glove).cash && !(paid && paid[p.glove])) p.glove = 'basic'; p.vip = vipOf(paid).name;

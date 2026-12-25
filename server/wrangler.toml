@@ -1,8 +1,0 @@
-name = "another-pay"
-main = "worker.js"
-compatibility_date = "2026-10-01"
-
-# 비밀 값(TOSS_SECRET, FB_ACCOUNT)은 여기에 쓰지 않는다. Cloudflare 화면의 Secrets에만 넣는다.
-[vars]
-MODE = "test"
-ORIGIN = "https://pandadoll400-web.github.io"

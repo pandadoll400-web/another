@@ -121,11 +121,65 @@
     },
     "paid": {
       "$uid": {
-        ".read": "auth != null"
+        ".read": "auth != null",
+        ".write": "auth != null && auth.token.email === 'no5sxc53ymuzq@anotherfighter.game'",
+        "toxin": {
+          ".validate": "newData.val() === true"
+        },
+        "vip": {
+          ".validate": "newData.val() === true"
+        },
+        "vipplus": {
+          ".validate": "newData.val() === true"
+        },
+        "$x": {
+          ".validate": false
+        }
       }
     },
-    "orders": {
-      ".indexOn": "at"
+    "asks": {
+      ".read": "auth != null && auth.token.email === 'no5sxc53ymuzq@anotherfighter.game'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && ((auth.uid === $uid && (!newData.exists() || (!data.exists() && (root.child('live/ev/cash').val() === 1 || auth.token.email === 'no5sxc53ymuzq@anotherfighter.game')))) || (auth.token.email === 'no5sxc53ymuzq@anotherfighter.game' && !newData.exists()))",
+        ".validate": "newData.hasChildren(['item', 'no', 'e', 'at']) && !root.child('paid/' + $uid + '/' + newData.child('item').val()).exists() && (newData.child('item').val() !== 'vipplus' || root.child('paid/' + $uid + '/vip').val() === true)",
+        "item": {
+          ".validate": "newData.val() === 'toxin' || newData.val() === 'vip' || newData.val() === 'vipplus'"
+        },
+        "no": {
+          ".validate": "newData.isNumber() && newData.val() >= 1000 && newData.val() < 10000"
+        },
+        "e": {
+          ".validate": "newData.val() === auth.token.email"
+        },
+        "at": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        },
+        "$x": {
+          ".validate": false
+        }
+      }
+    },
+    "sold": {
+      ".read": "auth != null && auth.token.email === 'no5sxc53ymuzq@anotherfighter.game'",
+      ".write": "auth != null && auth.token.email === 'no5sxc53ymuzq@anotherfighter.game'",
+      "$uid": {
+        "e": {
+          ".validate": "newData.isString() && newData.val().length < 120"
+        },
+        "toxin": {
+          ".validate": "newData.isNumber()"
+        },
+        "vip": {
+          ".validate": "newData.isNumber()"
+        },
+        "vipplus": {
+          ".validate": "newData.isNumber()"
+        },
+        "$x": {
+          ".validate": false
+        }
+      }
     },
     "live": {
       ".read": true,
