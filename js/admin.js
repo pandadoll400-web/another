@@ -1,14 +1,16 @@
 /* 어드민. 관리자 계정에서만 보이고, 서버 규칙도 그 계정의 쓰기만 받는다.
    시간제 어뷰즈는 아래 목록에 한 줄씩 더하고, 게임에서는 Abuse.on('영문이름')으로 지금 켜져 있는지 본다. */
 const ABUSES = [
-  { id: 'trophy2', name: '트로피 2배', desc: '모두가 이길 때 받는 트로피가 두 배가 된다', mins: [5, 10, 30] }
+  { id: 'trophy2', name: '트로피 2배', desc: '모두가 이길 때 받는 트로피가 두 배가 된다', mins: [5, 10, 30] },
+  { id: 'luck2', name: '네잎클로버', desc: '2배럭. 초희귀부터 두 배로 잘 나오고 상점이 5분마다 바뀐다', mins: [5, 10, 20] }
 ];
 const LIMIT_MIN = 2;                             // 한정 글러브 판매 시간(분)
 const clock = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const refused = e => /permission/i.test(String(e && (e.code || e.message))) ? '서버가 거부했다. 콘솔에 규칙을 다시 붙여넣어야 한다' : '보내지 못했다. 인터넷을 확인하자';
 /* 이벤트 칸에 넣는 그림. 새 어뷰즈를 만들면 같은 이름으로 하나 더한다 */
 const ART = {
-  trophy2: `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#fbe3a2"/><stop offset=".45" stop-color="#d9a441"/><stop offset="1" stop-color="#8a5a1c"/></linearGradient></defs><g stroke="#120c0a" stroke-width="3" stroke-linejoin="round"><path d="M17 13H7v6c0 8 5 13 13 14M47 13h10v6c0 8-5 13-13 14" fill="none" stroke-width="8"/><path d="M17 13H7v6c0 8 5 13 13 14M47 13h10v6c0 8-5 13-13 14" fill="none" stroke="#c48e36" stroke-width="3.4"/><path d="M15 6h34v14c0 12-7 20-17 20S15 32 15 20z" fill="url(#tg)"/><path d="M28 39h8v9h-8z" fill="#a87328"/><path d="M19 48h26v9H19z" fill="#5a2025"/></g><path d="M20 11c0 9 1 16 6 21" fill="none" stroke="#fff6d8" stroke-width="3" stroke-linecap="round" opacity=".8"/><text x="45" y="42" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="25" fill="#fff" stroke="#120c0a" stroke-width="6" stroke-linejoin="round" paint-order="stroke">x2</text></svg>`
+  trophy2: `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#fbe3a2"/><stop offset=".45" stop-color="#d9a441"/><stop offset="1" stop-color="#8a5a1c"/></linearGradient></defs><g stroke="#120c0a" stroke-width="3" stroke-linejoin="round"><path d="M17 13H7v6c0 8 5 13 13 14M47 13h10v6c0 8-5 13-13 14" fill="none" stroke-width="8"/><path d="M17 13H7v6c0 8 5 13 13 14M47 13h10v6c0 8-5 13-13 14" fill="none" stroke="#c48e36" stroke-width="3.4"/><path d="M15 6h34v14c0 12-7 20-17 20S15 32 15 20z" fill="url(#tg)"/><path d="M28 39h8v9h-8z" fill="#a87328"/><path d="M19 48h26v9H19z" fill="#5a2025"/></g><path d="M20 11c0 9 1 16 6 21" fill="none" stroke="#fff6d8" stroke-width="3" stroke-linecap="round" opacity=".8"/><text x="45" y="42" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="25" fill="#fff" stroke="#120c0a" stroke-width="6" stroke-linejoin="round" paint-order="stroke">x2</text></svg>`,
+  luck2: `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="lg" cx=".4" cy=".35"><stop offset="0" stop-color="#a5dc86"/><stop offset=".6" stop-color="#4f9b50"/><stop offset="1" stop-color="#245c37"/></radialGradient></defs><g stroke="#0d140e" stroke-width="2.6" stroke-linejoin="round"><path d="M31 32q-1 15-9 24" fill="none" stroke-width="7" stroke-linecap="round"/><path d="M31 32q-1 15-9 24" fill="none" stroke="#3d7d42" stroke-width="3" stroke-linecap="round"/>${[0, 90, 180, 270].map(r => `<path transform="rotate(${r + 45} 31 28)" d="M31 28C20 21 18 13 21 8.500c3-4 8-3 10 1 2-4 7-5 10-1 3 4.500 1 12.500-10 19.500z" fill="url(#lg)"/>`).join('')}</g><g stroke="#d6f0b8" stroke-width="1.5" stroke-linecap="round" opacity=".7">${[0, 90, 180, 270].map(r => `<path transform="rotate(${r + 45} 31 28)" d="M31 24V14"/>`).join('')}</g><text x="47" y="46" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="24" fill="#fff" stroke="#0d140e" stroke-width="6" stroke-linejoin="round" paint-order="stroke">x2</text></svg>`
 };
 const miniArt = (cv, g) => { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(gloveArt(g), 0, 0, cv.width, cv.height); };
 const Abuse = {
@@ -27,18 +29,18 @@ const Abuse = {
   /* 새 신호가 왔을 때. 15초보다 오래된 글은 띄우지 않는다 */
   got() {
     const m = NET.live.msg; if (m && typeof m.text === 'string' && m.id !== this.seen) {
-      this.seen = m.id; if (NET.now() - (+m.at || 0) < 15000) { const e = $('#notice'); $('#noticeT').textContent = m.text.slice(0, 80); e.hidden = false; e.classList.remove('in'); e.classList.toggle('calm', !!Save.d.calm); void e.offsetWidth; e.classList.add('in'); clearTimeout(this.hideT); this.hideT = setTimeout(() => { e.hidden = true; }, 7000); setTimeout(() => Snd.anvil(), 260); }
+      this.seen = m.id; if (NET.now() - (+m.at || 0) < 15000) { const e = $('#notice'); $('#noticeT').textContent = m.text.slice(0, 80); e.hidden = false; e.classList.remove('in'); e.classList.toggle('calm', !!Save.d.calm); void e.offsetWidth; e.classList.add('in'); clearTimeout(this.hideT); this.hideT = setTimeout(() => { e.hidden = true; }, 2000); setTimeout(() => Snd.anvil(), 260); }
     }
     this.tick();
   },
   tick() {
     const lim = limitedNow(), on = [...ABUSES.filter(a => this.on(a.id)).map(a => ({ id: a.id, name: a.name })), ...lim.map(g => ({ id: 'lim_' + g.id, name: '한정 글러브 ' + g.name, g }))], h = $('#events');
-    h.hidden = !on.length || UI.name === 'admin' || typeof Cut !== 'undefined' && Cut.on; h.classList.toggle('many', on.length > 3); h.classList.toggle('up', !!$('.screen .top') || UI.name === 'menu' && innerHeight <= 460);
+    h.hidden = !on.length || UI.name === 'admin' || typeof Cut !== 'undefined' && Cut.on; h.classList.toggle('many', on.length > 3); h.classList.toggle('fight', Game.mode === 'fight');
     const key = on.map(q => q.id).join(); if (key !== this.tileKey) {
-      this.tileKey = key; h.innerHTML = on.map(q => `<div class="tile" role="img" aria-label="${q.name}" style="--r:${q.g ? RARITY[6].col : '#c9a45c'}">${q.g ? '<canvas width="112" height="112"></canvas>' : ART[q.id] || ''}<b></b></div>`).join(''); on.forEach((q, i) => { if (q.g) miniArt(h.children[i].firstChild, q.g); });
+      this.tileKey = key; h.innerHTML = on.map(q => `<div class="tile" role="img" aria-label="${q.name}" style="--r:${q.g ? RARITY[6].col : q.id === 'luck2' ? '#6fae62' : '#c9a45c'}">${q.g ? '<canvas width="112" height="112"></canvas>' : ART[q.id] || ''}<b></b></div>`).join(''); on.forEach((q, i) => { if (q.g) miniArt(h.children[i].firstChild, q.g); });
     }
     on.forEach((q, i) => { const b = h.children[i].lastChild, ms = this.left(q.id); b.textContent = clock(ms).padStart(5, '0'); b.classList.toggle('soon', ms <= 10000); });
-    const k = lim.map(g => g.id).join(); if (k !== this.limKey) { this.limKey = k; if (UI.name === 'menu') UI.menu(); else if (UI.name === 'shop') { UI.gSel = lim.length ? lim[0].id : null; UI.shop(null, lim.length ? '한정 글러브가 들어왔다' : '한정 판매가 끝났다'); } }
+    const k = lim.map(g => g.id).join() + '/' + (UI.name === 'menu' && lucky()); if (k !== this.limKey) { const was = this.limKey.split('/')[0]; this.limKey = k; if (UI.name === 'menu') UI.menu(); else if (UI.name === 'shop' && was !== k.split('/')[0]) { UI.gSel = lim.length ? lim[0].id : null; UI.shop(null, lim.length ? '한정 글러브가 들어왔다' : '한정 판매가 끝났다'); } }
     document.querySelectorAll('[data-lim]').forEach(e => { e.textContent = clock(this.left('lim_' + e.dataset.lim)); });
     if (UI.name === 'admin') UI.adminList();
   }

@@ -52,7 +52,7 @@ class Brain {
       if (d > reach) { me.mv = me.dir; this.qT = (this.qT || 0) + dt; if (this.qT > 1) { this.queue.length = 0; this.qT = 0; } return; }
       if ((me.free || (me.state === 'punch' && me.hitI >= MOTIONS[me.move].hit.length)) && !me.buf) {
         if (me.state === 'punch' && !me.hitAny && this.r() < .55) { this.queue.length = 0; return; }
-        g.act(me, id); this.queue.shift(); this.qT = 0;
+        g.act(me, id); this.queue.shift(); this.qT = 0; if (!this.queue.length && c.lull) this.next = Math.max(this.next, 0) + c.lull;   // 몰아친 뒤 숨을 고른다
       }
       return;
     }

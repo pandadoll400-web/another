@@ -60,14 +60,19 @@ const gloveLook = (g, base) => ({ ...base, glove: g.c, cuff: g.cuff, gpat: g.pat
 const myGlove = () => gloveOf(Save.d.glove);
 const myLook = () => gloveLook(myGlove(), PLAYER_LOOK);
 
-/* 진열은 시각으로 정해진다. 새로고침해도 10분 안에는 같은 상품이 나온다 */
+/* 진열은 시각으로 정해진다. 새로고침해도 같은 시간 안에는 모두에게 같은 상품이 나온다.
+   네잎클로버가 켜져 있으면 5분마다 바뀌고 좋은 등급이 두 배로 나온다. 이때의 진열 번호는 LUCK_BASE부터 센다 */
 const SHOP_MS = 10 * 60 * 1000, SHOP_SLOTS = 4;
-const shopTurn = (now = Date.now()) => Math.floor(now / SHOP_MS);
+const LUCK_MS = 5 * 60 * 1000, LUCK_BASE = 1e8, LUCK_W = [18, 28, 30, 16, 7, 1];
+const lucky = () => Abuse.on('luck2');
+const shopTurn = (now = Date.now()) => lucky() ? LUCK_BASE + Math.floor(now / LUCK_MS) : Math.floor(now / SHOP_MS);
+const shopLeft = (now = Date.now()) => lucky() ? Math.min(LUCK_MS - now % LUCK_MS, Abuse.left('luck2')) : SHOP_MS - now % SHOP_MS;
+const oddsOf = turn => RARITY.map((q, i) => turn >= LUCK_BASE ? LUCK_W[i] || 0 : q.w);
 function shopStock(turn) {
   let s = (turn * 48271 + 11) % 2147483647; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; r(); r(); r();
-  const out = [], total = RARITY.reduce((a, q) => a + q.w, 0);
+  const out = [], W = oddsOf(turn), total = W.reduce((a, w) => a + w, 0);
   while (out.length < SHOP_SLOTS) {
-    let k = r() * total, i = 0; while (i < 5 && (k -= RARITY[i].w) > 0) i++;
+    let k = r() * total, i = 0; while (i < 5 && (k -= W[i]) > 0) i++;
     const pool = GLOVES.filter(g => g.price && g.r === i && !out.includes(g)); if (pool.length) out.push(pool[Math.floor(r() * pool.length)]);
   }
   return out.sort((a, b) => a.r - b.r || a.price - b.price);

@@ -27,7 +27,7 @@ const UI = {
     const d = Save.d, began = d.wins + d.losses > 0;
     this.show('menu', `<section class="screen"><h1>어나더<br>파이터</h1><div class="rule"></div>
       <p class="dim num">${began ? `${d.wins}승 ${d.losses}패 ${d.kos}KO${d.champion ? ', 챔피언' : ''}` : '첫 경기를 기다리는 중'}</p><button class="acct" data-go="account">${NET.user ? safe(NET.user.name || '선수') + (NET.synced ? ' 접속 중' : ' 연결 중') : '로그인하고 기록 지키기'}</button>
-      <nav class="menu home"><button data-go="card">${began ? '다음 경기' : '첫 경기'}</button><button data-go="shop">상점${limitedNow().length ? ' <span class="badge">한정 판매</span>' : d.shopSeen !== shopTurn() ? ' <span class="badge">새 상품</span>' : ''}</button><button data-go="gym">체육관</button><button data-go="road">트로피${this.waiting() ? ` <span class="badge">받을 보상 ${this.waiting()}</span>` : ''}</button>
+      <nav class="menu home"><button data-go="card">${began ? '다음 경기' : '첫 경기'}</button><button data-go="shop">상점${limitedNow().length ? ' <span class="badge">한정 판매</span>' : lucky() ? ' <span class="badge">2배럭</span>' : d.shopSeen !== shopTurn() ? ' <span class="badge">새 상품</span>' : ''}</button><button data-go="gym">체육관</button><button data-go="road">트로피${this.waiting() ? ` <span class="badge">받을 보상 ${this.waiting()}</span>` : ''}</button>
       ${d.champion ? '<button data-go="endless">끝없는 도전</button>' : ''}<button data-go="friend">친구 대전</button>${NET.admin ? '<button data-go="admin">어드민</button>' : ''}<button data-go="options">설정</button></nav></section>`);
   },
   options() {
@@ -84,7 +84,7 @@ const UI = {
       <div class="tabs"><button data-go="shop" data-arg="stock" class="${stock ? 'on' : ''}">진열대</button><button data-go="shop" data-arg="mine" class="${stock ? '' : 'on'}">내 글러브 ${d.gloves.length}</button></div>
       <div class="cols">${stock ? '<p class="restock">다음 상품까지 <b class="num" id="left"></b></p>' : ''}
       ${list.map(g => `<button class="glove ${g === sel ? 'sel' : ''}" data-g="${g.id}" style="--r:${RARITY[g.r].col}"><canvas width="128" height="128" data-art="${g.id}"></canvas><span><em>${RARITY[g.r].name}${lim.includes(g) ? ` <i class="num" data-lim="${g.id}">${clock(Abuse.left('lim_' + g.id))}</i> 남음` : ''}</em><b>${g.name}</b></span><span class="num">${d.glove === g.id ? '장착 중' : d.gloves.includes(g.id) ? '보유' : won(g.price)}</span></button>`).join('')}
-      ${stock ? `<p class="odds">등장 확률 ${RARITY.filter(q => q.w).map(q => `<span style="color:${q.col}">${q.name} ${q.w}%</span>`).join(' ')}</p>` : ''}</div>
+      ${stock ? `<p class="odds">${turn >= LUCK_BASE ? '2배럭 확률' : '등장 확률'} ${oddsOf(turn).map((w, i) => w ? `<span style="color:${RARITY[i].col}">${RARITY[i].name} ${w}%</span>` : '').join(' ')}</p>` : ''}</div>
       <aside class="detail" style="--r:${R.col}"><em>${R.name}</em><h2>${sel.name}</h2><p>${msg || sel.line}</p><dl class="stats">${stat('체력', 'hp')}${stat('데미지', 'dmg')}${stat('트로피', 'tro')}</dl>
       ${on ? '<button class="go" disabled>장착 중</button>' : own ? '<button class="go" id="wear">장착하기</button>' : `<button class="go" id="gBuy" ${d.money < sel.price ? 'disabled' : ''}>${d.money < sel.price ? `${won(sel.price - d.money)} 부족` : `${won(sel.price)}에 구매`}</button>`}</aside></section>`, () => {
       $('.screen').scrollTop = top; if (document.activeElement) document.activeElement.blur(); this.shopClock();
@@ -98,7 +98,7 @@ const UI = {
   },
   shopClock() {
     if (this.name !== 'shop') return; if (shopTurn() !== this.turn) { this.shop(); return; }
-    const e = $('#left'); if (e) { const s = Math.ceil((SHOP_MS - Date.now() % SHOP_MS) / 1000); e.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+    const e = $('#left'); if (e) { const s = Math.ceil(shopLeft() / 1000); e.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   },
 
   /* 트로피 진척도 */

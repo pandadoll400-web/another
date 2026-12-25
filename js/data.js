@@ -93,6 +93,8 @@ const FOES = [
 
 /* 끝없는 도전: 앞선 상대들의 성향을 섞고 능력치를 계속 올린다 */
 const E_FAMILY = ['도', '남', '표', '구', '석', '옥', '채', '피'], E_GIVEN = ['건영', '상철', '윤재', '태오', '기혁', '우람', '세찬', '민복'];
+/* 상대의 실력을 한꺼번에 조절한다. react는 클수록 느리고 나머지는 작을수록 쉽다. lull은 몰아친 뒤 쉬는 시간(초) */
+const softer = ai => ({ ...ai, react: ai.react * 1.1, aggr: ai.aggr * .95, guard: ai.guard * .92, weave: ai.weave * .88, counter: ai.counter * .85, adapt: ai.adapt * .85, lull: .35 });
 function endlessFoe(n) {
   const src = FOES[(n * 5 + 2) % 6], base = 5 + n * .9;
   const r = k => { const s = Math.sin(n * 91.7 + k * 37.3) * 9999; return s - Math.floor(s); };

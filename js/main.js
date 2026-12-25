@@ -18,7 +18,7 @@ const Game = {
     const gv = myGlove(); if (!vs) { me.maxHp *= 1 + gv.hp / 100; me.hp = me.maxHp; me.pow *= 1 + gv.dmg / 100; } Upper.on = false; this.lastDown = null; this.acc = 0;
     this.introT = cfg.kind === 'warm' || this.noIntro ? 0 : 2.5; veil(); if (this.introT) Snd.lamp();
     this.cfg = cfg; this.me = me; this.foe = foe; this.paused = false; FX.reset(); FX.cam = { x: 640, y: 360, z: 1 }; this.note = null;
-    this.fight = new Fight(me, foe, { on: (e, q) => this.event(e, q) }); this.brain = vs ? { step() { foe.mv = VS.inp.mv; foe.guard = VS.inp.g; foe.hold = VS.inp.w; } } : new Brain(this.fight, foe, cfg.foe.ai);
+    this.fight = new Fight(me, foe, { on: (e, q) => this.event(e, q) }); this.brain = vs ? { step() { foe.mv = VS.inp.mv; foe.guard = VS.inp.g; foe.hold = VS.inp.w; } } : new Brain(this.fight, foe, softer(cfg.foe.ai));
     this.mode = 'fight'; UI.hide(); this.endT = 0; this.held = { left: 0, right: 0, guard: 0, dodge: '' }; this.say('1라운드', 1.5);
     $('#pad').hidden = !isTouch; $('#pauseBtn').hidden = !isTouch;
     document.querySelectorAll('[data-skill]').forEach(b => { const s = d.equip[+b.dataset.skill]; b.hidden = !s; b.textContent = s ? { doubleJab: '더블잽', checkHook: '체크훅', liver: '리버', guardBreak: '브레이크', counterStraight: '카운터', dashUpper: '대시', dempsey: '뎀프시', finalUpper: '라스트', spinKick: '돌려차기', anotherRush: '러시' }[s] : ''; });
