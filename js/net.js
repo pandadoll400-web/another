@@ -37,7 +37,7 @@ async function firebaseBackend() {
 }
 
 const NET = {
-  b: null, state: 'off', user: null, conn: false, synced: false, kicked: false, choice: null, live: {}, online: 0, offs: [], timer: 0, busy: false,
+  b: null, state: 'off', user: null, conn: false, synced: false, kicked: false, choice: null, live: {}, online: 0, names: [], offs: [], timer: 0, busy: false,
   acctKey: 'lastround.acct', device: Math.random().toString(36).slice(2) + Date.now().toString(36),
   get admin() { return !!this.user && this.user.email === nickEmail(ADMIN_NICK); },
   now() { return this.b ? this.b.now() : Date.now(); },
@@ -68,7 +68,7 @@ const NET = {
   enter(u) {
     if (this.user && this.user.uid === u.uid) { if (u.name) this.user.name = u.name; return this.entering; }
     this.drop(); this.user = { ...u }; this.kicked = this.synced = false; this.choice = null; this.presence();
-    if (this.admin) this.offs.push(this.b.on('presence', p => { this.online = p ? Object.keys(p).length : 0; this.changed(); }, () => { }));
+    if (this.admin) this.offs.push(this.b.on('presence', p => { this.online = p ? Object.keys(p).length : 0; this.names = Object.values(p || {}).map(q => String(q && q.n || '').toLowerCase()); this.changed(); }, () => { }));
     return this.entering = this.sync();
   },
   drop() { for (const f of this.offs) f(); this.offs = []; if (this.sessOff) this.sessOff(); this.sessOff = null; },

@@ -13,6 +13,7 @@ const ART = {
   luck2: `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="lg" cx=".4" cy=".35"><stop offset="0" stop-color="#a5dc86"/><stop offset=".6" stop-color="#4f9b50"/><stop offset="1" stop-color="#245c37"/></radialGradient></defs><g stroke="#0d140e" stroke-width="2.6" stroke-linejoin="round"><path d="M31 32q-1 15-9 24" fill="none" stroke-width="7" stroke-linecap="round"/><path d="M31 32q-1 15-9 24" fill="none" stroke="#3d7d42" stroke-width="3" stroke-linecap="round"/>${[0, 90, 180, 270].map(r => `<path transform="rotate(${r + 45} 31 28)" d="M31 28C20 21 18 13 21 8.500c3-4 8-3 10 1 2-4 7-5 10-1 3 4.500 1 12.500-10 19.500z" fill="url(#lg)"/>`).join('')}</g><g stroke="#d6f0b8" stroke-width="1.5" stroke-linecap="round" opacity=".7">${[0, 90, 180, 270].map(r => `<path transform="rotate(${r + 45} 31 28)" d="M31 24V14"/>`).join('')}</g><text x="47" y="46" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="24" fill="#fff" stroke="#0d140e" stroke-width="6" stroke-linejoin="round" paint-order="stroke">x2</text></svg>`
 };
 const miniArt = (cv, g) => { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(gloveArt(g), 0, 0, cv.width, cv.height); };
+const GIFT_DAYS = 30, GIFT_MAX = 100000000, nickKey = email => String(email).split('@')[0];
 const Abuse = {
   seen: '', limKey: '', tileKey: '', hideT: 0,
   left(id) { const e = NET.live.ev && +NET.live.ev[id] || 0; return Math.max(0, e - NET.now()); },
@@ -26,14 +27,29 @@ const Abuse = {
     if (!NET.admin) return '관리자만 쓸 수 있다'; if (!text) return '보낼 글을 적자';
     try { await NET.b.set('live/msg', { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text, at: NET.b.TS }); return ''; } catch (e) { return refused(e); }
   },
+  /* 돈 보내기: 받을 사람의 계정 이름표를 붙여 두면 그 사람의 게임이 접속했을 때 한 번만 받는다 */
+  async gift(name, money) {
+    if (!NET.admin) return '관리자만 쓸 수 있다';
+    try { await NET.b.set(`live/ev/gift_${Math.round(NET.now()).toString(36)}_${Math.random().toString(36).slice(2, 7)}_${nickKey(nickEmail(name))}`, money); return ''; } catch (e) { return refused(e); }
+  },
+  giftAge(id) { return NET.now() - parseInt(id.split('_')[1], 36); },
+  claim() {
+    if (!NET.user || !NET.synced || NET.kicked || !NET.live.ev) return; const d = Save.d, me = nickKey(NET.user.email), old = GIFT_DAYS * 864e5; let sum = 0;
+    for (const id in NET.live.ev) { const q = id.split('_'), n = Math.floor(+NET.live.ev[id]); if (q[0] !== 'gift' || q[3] !== me || d.gifts.includes(id) || !(n > 0 && n <= GIFT_MAX) || !(this.giftAge(id) < old)) continue; d.gifts.push(id); sum += n; }
+    if (!sum) return; d.gifts = d.gifts.filter(id => this.giftAge(id) < old * 2); d.money += sum; Save.put(); NET.flush().catch(() => { }); this.notice(`${won(sum)}을 받았다`); Snd.buy(); if (!['account', 'admin'].includes(UI.name)) NET.changed(true);
+  },
+  notice(text) {
+    const e = $('#notice'); $('#noticeT').textContent = text; e.hidden = false; e.classList.remove('in'); e.classList.toggle('calm', !!Save.d.calm); void e.offsetWidth; e.classList.add('in'); clearTimeout(this.hideT); this.hideT = setTimeout(() => { e.hidden = true; }, 2000); setTimeout(() => Snd.anvil(), 260);
+  },
   /* 새 신호가 왔을 때. 15초보다 오래된 글은 띄우지 않는다 */
   got() {
     const m = NET.live.msg; if (m && typeof m.text === 'string' && m.id !== this.seen) {
-      this.seen = m.id; if (NET.now() - (+m.at || 0) < 15000) { const e = $('#notice'); $('#noticeT').textContent = m.text.slice(0, 80); e.hidden = false; e.classList.remove('in'); e.classList.toggle('calm', !!Save.d.calm); void e.offsetWidth; e.classList.add('in'); clearTimeout(this.hideT); this.hideT = setTimeout(() => { e.hidden = true; }, 2000); setTimeout(() => Snd.anvil(), 260); }
+      this.seen = m.id; if (NET.now() - (+m.at || 0) < 15000) this.notice(m.text.slice(0, 80));
     }
     this.tick();
   },
   tick() {
+    this.claim();
     const lim = limitedNow(), on = [...ABUSES.filter(a => this.on(a.id)).map(a => ({ id: a.id, name: a.name })), ...lim.map(g => ({ id: 'lim_' + g.id, name: '한정 글러브 ' + g.name, g }))], h = $('#events');
     h.hidden = !on.length || UI.name === 'admin' || typeof Cut !== 'undefined' && Cut.on; h.classList.toggle('many', on.length > 3); h.classList.toggle('fight', Game.mode === 'fight');
     const key = on.map(q => q.id).join(); if (key !== this.tileKey) {
@@ -53,8 +69,18 @@ Object.assign(UI, {
     Game.mode = 'menu'; this.preview = null; this.listKey = '';
     this.show('admin', `<section class="screen"><div class="top"><h2>어드민</h2><button class="back" data-go="menu">뒤로</button></div><p class="dim num" id="adN"></p><div class="rule"></div>
       <form class="login say"><label>모두에게 보낼 글<input id="adT" maxlength="80" autocomplete="off" placeholder="모두의 화면 위쪽에 뜬다"></label><div class="row"><button class="go">보내기</button></div></form>
+      <form class="login say gift"><label>돈 받을 닉네임<input id="gN" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>금액(원)<input id="gA" inputmode="numeric" maxlength="11" autocomplete="off"></label><div class="row"><button class="go">돈 보내기</button></div></form>
       <p class="msg" role="status" id="adM"></p><div class="cols" id="adL"></div></section>`, () => {
       const say = $('.say'); say.onsubmit = async e => { e.preventDefault(); const t = $('#adT'), b = say.querySelector('.go'); if (b.disabled) return; b.disabled = true; const r = await Abuse.say(t.value); b.disabled = false; $('#adM').textContent = r || '모두에게 보냈다'; if (!r) t.value = ''; };
+      const gf = $('.gift'), gN = $('#gN'), gA = $('#gA'), gB = gf.querySelector('.go'); let sure = ''; const calm = () => { sure = ''; gB.textContent = '돈 보내기'; };
+      gN.oninput = calm; gA.oninput = () => { calm(); const n = +gA.value.replace(/\D/g, ''); gA.value = n ? n.toLocaleString('ko-KR') : ''; };
+      gf.onsubmit = async e => {                 // 되돌릴 수 없으므로 한 번 더 누르게 한다
+        e.preventDefault(); if (gB.disabled) return; const name = gN.value.trim(), n = +gA.value.replace(/\D/g, ''), M = $('#adM');
+        if (!NICK_RE.test(name)) { M.textContent = '닉네임을 다시 확인하자'; return; } if (!(n > 0 && n <= GIFT_MAX)) { M.textContent = '1원부터 1억 원까지 보낼 수 있다'; return; }
+        const on = NET.names.includes(name.toLowerCase()); if (sure !== name + n) { sure = name + n; gB.textContent = '한 번 더 누르면 보낸다'; M.textContent = `${name}에게 ${won(n)}. ${on ? '지금 접속 중이다' : '지금은 접속해 있지 않다. 닉네임이 맞는지 확인하자'}`; return; }
+        gB.disabled = true; const r = await Abuse.gift(name, n); gB.disabled = false; calm(); M.textContent = r || `${name}에게 ${won(n)}을 보냈다. ${on ? '곧 받는다' : '다음에 접속하면 받는다'}`; if (!r) gN.value = gA.value = '';
+      };
+      for (const id in NET.live.ev || {}) if (id.startsWith('gift_') && !(Abuse.giftAge(id) < GIFT_DAYS * 864e5)) NET.b.remove('live/ev/' + id).catch(() => { });
       $('#adL').onclick = async e => { const b = e.target.closest('[data-ab]'); if (!b || b.disabled) return; b.disabled = true; Snd.ui(); const r = await Abuse.set(b.dataset.ab, +b.dataset.min); const m = $('#adM'); if (m) m.textContent = r || (+b.dataset.min ? '모두에게 켰다' : '껐다'); b.disabled = false; Abuse.tick(); };
       this.adminList();
     });
