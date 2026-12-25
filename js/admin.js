@@ -70,7 +70,7 @@ Object.assign(UI, {
     this.show('admin', `<section class="screen"><div class="top"><h2>어드민</h2><button class="back" data-go="menu">뒤로</button></div><p class="dim num" id="adN"></p><div class="rule"></div>
       <form class="login say"><label>모두에게 보낼 글<input id="adT" maxlength="80" autocomplete="off" placeholder="모두의 화면 위쪽에 뜬다"></label><div class="row"><button class="go">보내기</button></div></form>
       <form class="login say gift"><label>돈 받을 닉네임<input id="gN" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>금액(원)<input id="gA" inputmode="numeric" maxlength="11" autocomplete="off"></label><div class="row"><button class="go">돈 보내기</button></div></form>
-      <p class="msg" role="status" id="adM"></p><div class="cols" id="adL"></div></section>`, () => {
+      <p class="msg" role="status" id="adM"></p><div class="cols" id="adL"></div><div id="adP"></div></section>`, () => {
       const say = $('.say'); say.onsubmit = async e => { e.preventDefault(); const t = $('#adT'), b = say.querySelector('.go'); if (b.disabled) return; b.disabled = true; const r = await Abuse.say(t.value); b.disabled = false; $('#adM').textContent = r || '모두에게 보냈다'; if (!r) t.value = ''; };
       const gf = $('.gift'), gN = $('#gN'), gA = $('#gA'), gB = gf.querySelector('.go'); let sure = ''; const calm = () => { sure = ''; gB.textContent = '돈 보내기'; };
       gN.oninput = calm; gA.oninput = () => { calm(); const n = +gA.value.replace(/\D/g, ''); gA.value = n ? n.toLocaleString('ko-KR') : ''; };
@@ -82,7 +82,7 @@ Object.assign(UI, {
       };
       for (const id in NET.live.ev || {}) if (id.startsWith('gift_') && !(Abuse.giftAge(id) < GIFT_DAYS * 864e5)) NET.b.remove('live/ev/' + id).catch(() => { });
       $('#adL').onclick = async e => { const b = e.target.closest('[data-ab]'); if (!b || b.disabled) return; b.disabled = true; Snd.ui(); const r = await Abuse.set(b.dataset.ab, +b.dataset.min); const m = $('#adM'); if (m) m.textContent = r || (+b.dataset.min ? '모두에게 켰다' : '껐다'); b.disabled = false; Abuse.tick(); };
-      this.adminList();
+      this.adminList(); this.payList();
     });
   },
   adminList() {

@@ -46,10 +46,15 @@ class Link {
 const VS = {
   link: null, host: false, code: '', fair: false, peer: null, playing: false, inp: { mv: 0, g: false, w: '' }, again: [false, false], rx: 0, acc: 0, pingT: 0, seqR: 0,
   get on() { return !!this.link; }, get guest() { return !!this.link && !this.host && Game.cfg && Game.cfg.kind === 'versus'; },
-  profile() { const d = Save.d; return { name: NET.user.name, st: d.st, glove: d.glove, equip: d.equip, w: d.vs.w, l: d.vs.l }; },
+  profile() { const d = Save.d; return { name: NET.user.name, st: d.st, glove: myGlove().id, equip: d.equip, w: d.vs.w, l: d.vs.l }; },
   clean(p) {                                     // 상대가 보낸 값은 정해진 범위로 맞춘다
     p = p && typeof p === 'object' ? p : {}; const st = {}, q = p.st || {}; for (const k of ['pow', 'spd', 'hp', 'sta']) st[k] = clamp(Math.floor(num(q[k])), 0, TRAIN_MAX);
     return { name: NICK_RE.test(p.name) ? p.name : '상대', st, glove: gloveOf(p.glove).id, equip: (Array.isArray(p.equip) ? p.equip : []).slice(0, 2).filter(id => SKILLS.some(s => s.id === id)), w: Math.max(0, Math.floor(num(p.w))), l: Math.max(0, Math.floor(num(p.l))) };
+  },
+  /* 친구가 낀 결제 글러브와 VIP는 서버에서 확인한다. 산 적이 없으면 기본 글러브로 싸운다 */
+  async prove(p) {
+    let paid = null; try { const who = await inTime(NET.b.get(`rooms/${this.code}/${this.host ? 'g' : 'h'}/u`), 5000); if (who) paid = await inTime(NET.b.get('paid/' + who), 5000); } catch (e) { }
+    if (gloveOf(p.glove).cash && !(paid && paid[p.glove])) p.glove = 'basic'; p.vip = vipOf(paid).name;
   },
   open(code, host) {
     const mine = this.link = new Link(code, host, { up: () => { this.rx = performance.now(); mine.send({ k: 'hi', p: this.profile() }); }, msg: o => { if (this.link === mine) { this.rx = performance.now(); this.take(o); } }, lost: () => { if (this.link === mine) this.ended('lost'); } });
@@ -77,26 +82,26 @@ const VS = {
   },
   boxer(p, x, dir, mine) {
     const g = gloveOf(p.glove), b = new Boxer(p.name, this.fair ? { pow: 4, spd: 4, hp: 4, sta: 4 } : p.st, gloveLook(g, mine ? PLAYER_LOOK : { ...PLAYER_LOOK, ...RIVAL_LOOK }), x, dir);
-    if (!this.fair) { b.maxHp *= 1 + g.hp / 100; b.hp = b.maxHp; b.pow *= 1 + g.dmg / 100; } return b;
+    if (!this.fair) { b.maxHp *= 1 + g.hp / 100; b.hp = b.maxHp; b.pow *= 1 + g.dmg / 100; b.toxic = g.id === 'toxin'; } return b;
   },
   begin() {                                      // 양쪽이 같은 때에 시작
     this.again = [false, false]; this.inp = { mv: 0, g: false, w: '' }; this.sentI = ''; this.playing = true; this.warned = false; const mine = this.clean(this.profile()), p = this.peer;
-    Game.start({ kind: 'versus', i: 0, me: this.boxer(mine, 490, 1, true), you: this.boxer(p, 790, -1, false), foe: { name: p.name, tag: `${p.w}승 ${p.l}패, ${gloveOf(p.glove).name}`, venue: 1 } }); Game.fight.versus = true;
+    Game.start({ kind: 'versus', i: 0, me: this.boxer(mine, 490, 1, true), you: this.boxer(p, 790, -1, false), foe: { name: p.name, tag: `${p.vip ? p.vip + ', ' : ''}${p.w}승 ${p.l}패, ${gloveOf(p.glove).name}`, venue: 1 } }); Game.fight.versus = true;
   },
   ready(i) { this.again[i] = true; if (this.host && this.again[0] && this.again[1]) { this.link.send({ k: 'start', fair: this.fair }); this.begin(); } },
   take(o) {
     const g = Game.fight;
-    if (o.k === 'hi') { if (this.peer) return; this.peer = this.clean(o.p); if (this.host) { this.link.send({ k: 'start', fair: this.fair }); this.begin(); } }
+    if (o.k === 'hi') { if (this.peer) return; const L = this.link; this.peer = this.clean(o.p); this.proof = this.prove(this.peer); if (this.host) this.proof.then(() => { if (this.link !== L) return; L.send({ k: 'start', fair: this.fair }); this.begin(); }); }
     else if (o.k === 'bye') this.ended('bye');
     else if (o.k === 'again') this.ready(1);
     else if (this.host) {
       if (o.k === 'i') this.inp = { mv: -clamp(Math.sign(num(o.mv)), -1, 1), g: !!o.g, w: EVADES.includes(o.w) && o.w !== 'lean' ? o.w : '' };
       else if (o.k === 'a' && this.playing && g && !Upper.on) {
         if (g.phase === 'count') { if (g.down === Game.foe) g.tapRise(Game.foe); }
-        else if (EVADES.includes(o.id)) g.evade(Game.foe, o.id); else if (MOVES[o.id] && (this.peer.equip.includes(o.id) || !SKILLS.some(s => s.id === o.id))) g.act(Game.foe, o.id);
+        else if (o.id === 'venom') g.morph(Game.foe); else if (EVADES.includes(o.id)) g.evade(Game.foe, o.id); else if (MOVES[o.id] && (this.peer.equip.includes(o.id) || !SKILLS.some(s => s.id === o.id))) g.act(Game.foe, o.id);
       }
     }
-    else if (o.k === 'start' && this.peer) { this.fair = !!o.fair; this.begin(); }
+    else if (o.k === 'start' && this.peer) { const L = this.link; this.fair = !!o.fair; this.proof.then(() => { if (this.link === L) this.begin(); }); }
     else if (o.k === 's' && this.playing && g) this.apply(o);
     else if (o.k === 'e' && this.playing && g) this.event(o);
   },
@@ -107,7 +112,7 @@ const VS = {
   },
   event(o) {
     const g = Game.fight, q = {}; for (const k in o) { const v = o[k]; q[k] = v === '@a' ? g.a : v === '@b' ? g.b : k === 'm' ? MOVES[String(v).slice(1)] : v; }
-    if (['swing', 'evade', 'hit', 'blocked', 'broken', 'slip', 'whiff', 'down', 'rise', 'refuse'].includes(o.e) && !(q.f instanceof Boxer)) return; if (['hit', 'blocked', 'broken', 'slip'].includes(o.e) && !(q.m && q.o instanceof Boxer)) return; if (o.e === 'swing' && !MOVES[q.id]) return;
+    if (['swing', 'evade', 'hit', 'blocked', 'broken', 'slip', 'whiff', 'down', 'rise', 'refuse', 'morph'].includes(o.e) && !(q.f instanceof Boxer)) return; if (['hit', 'blocked', 'broken', 'slip'].includes(o.e) && !(q.m && q.o instanceof Boxer)) return; if (o.e === 'swing' && !MOVES[q.id]) return;
     if (o.e === 'hit') q.o.flash = .55;
     if (o.e === 'round') { g.round = num(o.n, 1); [[g.a, 490, 1], [g.b, 790, -1]].forEach(([f, x, d]) => { f.x = f.tx = x; f.tv = 0; f.dir = d; f.feet = null; }); }
     if (o.e === 'over') { if (g.over) return; g.over = { win: !!o.win, how: o.how === 'KO' ? 'KO' : '판정', w: o.win ? g.a : g.b, round: num(o.round, 1) }; g.phase = 'over'; g.a.cards = num(this.cards && this.cards[0]); g.b.cards = num(this.cards && this.cards[1]); }
@@ -116,12 +121,12 @@ const VS = {
   },
   pack(f) {
     const cd = {}; for (const k in f.cd) if (f.cd[k] > 0) cd[k] = r3(f.cd[k]); const v = this.pv && this.pv.get(f), dt = this.dtS || .033, vx = v === undefined ? 0 : (f.x - v) / dt; (this.pv = this.pv || new Map()).set(f, f.x);
-    return { x: r3(f.x), v: Math.round(clamp(vx, -900, 900)), d: f.dir, hp: r3(f.hp), st: r3(f.st), sp: r3(f.spirit), dn: f.downs, s: f.state, t: r3(f.t), lk: r3(f.lock), m: f.move, i: f.hitI, an: f.anim, at: r3(f.animT), q: f.seq || 0, sd: r3(f.speed || 1), cb: f.combo, ld: f.landed, cd, c: f.cards, lm: r3(f.limp || 0) };
+    return { x: r3(f.x), v: Math.round(clamp(vx, -900, 900)), d: f.dir, hp: r3(f.hp), st: r3(f.st), sp: r3(f.spirit), dn: f.downs, s: f.state, t: r3(f.t), lk: r3(f.lock), m: f.move, i: f.hitI, an: f.anim, at: r3(f.animT), q: f.seq || 0, sd: r3(f.speed || 1), cb: f.combo, ld: f.landed, cd, c: f.cards, lm: r3(f.limp || 0), vn: r3(f.venom), ps: r3(Math.max(0, f.poison)) };
   },
   apply(o) {
     const g = Game.fight; if (!o.a || !o.b) return;
     for (const [f, s] of [[g.a, o.b], [g.b, o.a]]) {
-      f.tx = 1280 - num(s.x, 640); f.tv = -num(s.v); f.age = 0; f.dir = s.d > 0 ? -1 : 1; f.hp = num(s.hp); f.st = num(s.st); f.spirit = num(s.sp); f.downs = num(s.dn); f.combo = num(s.cb); f.landed = num(s.ld); f.limp = num(s.lm); f.cards = num(s.c); f.lock = num(s.lk); f.speed = num(s.sd, 1); f.cd = s.cd && typeof s.cd === 'object' ? s.cd : {};
+      f.tx = 1280 - num(s.x, 640); f.tv = -num(s.v); f.age = 0; f.dir = s.d > 0 ? -1 : 1; f.hp = num(s.hp); f.st = num(s.st); f.spirit = num(s.sp); f.downs = num(s.dn); f.combo = num(s.cb); f.landed = num(s.ld); f.limp = num(s.lm); f.venom = clamp(num(s.vn), 0, VENOM.time); f.poison = num(s.ps); f.cards = num(s.c); f.lock = num(s.lk); f.speed = num(s.sd, 1); f.cd = s.cd && typeof s.cd === 'object' ? s.cd : {};
       if (MOVES[s.m]) f.move = s.m; f.hitI = num(s.i); const t = num(s.t); f.state = s.s === 'punch' && !f.move ? 'idle' : String(s.s);
       if (f.rq !== s.q) { f.rq = s.q; if (MOTIONS[s.an]) { f.play(s.an); f.animT = num(s.at); } f.t = t; } else if (Math.abs(f.t - t) > .1) f.t = t;
     }

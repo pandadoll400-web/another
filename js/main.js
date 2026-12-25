@@ -15,7 +15,7 @@ const Game = {
     const d = Save.d, vs = cfg.kind === 'versus', me = cfg.me || new Boxer('도전자', d.st, myLook(), 490, 1), foe = cfg.you || new Boxer(cfg.foe.name, cfg.foe.st, cfg.foe.look, 790, -1);
     if (d.champion && !vs) me.name = '챔피언';
     if (cfg.kind === 'story') foe.pow *= FOE_POW; if (!vs) evenStamina(me, foe);
-    const gv = myGlove(); if (!vs) { me.maxHp *= 1 + gv.hp / 100; me.hp = me.maxHp; me.pow *= 1 + gv.dmg / 100; } Upper.on = false; this.lastDown = null; this.acc = 0;
+    const gv = myGlove(); if (!vs) { me.maxHp *= 1 + gv.hp / 100; me.hp = me.maxHp; me.pow *= 1 + gv.dmg / 100; me.toxic = gv.id === 'toxin'; } $('#morph').hidden = !me.toxic; Upper.on = false; this.lastDown = null; this.acc = 0;
     this.introT = cfg.kind === 'warm' || this.noIntro ? 0 : 2.5; veil(); if (this.introT) Snd.lamp();
     this.cfg = cfg; this.me = me; this.foe = foe; this.paused = false; FX.reset(); FX.cam = { x: 640, y: 360, z: 1 }; this.note = null;
     this.fight = new Fight(me, foe, { on: (e, q) => this.event(e, q) }); this.brain = vs ? { step() { foe.mv = VS.inp.mv; foe.guard = VS.inp.g; foe.hold = VS.inp.w; } } : new Brain(this.fight, foe, softer(cfg.foe.ai));
@@ -37,6 +37,7 @@ const Game = {
     else if (e === 'blocked' && q.waist) { Snd.waist(); if (q.sharp) FX.word(q.o.x, GROUND - SC * 330, '받아냄'); FX.shake = Math.max(FX.shake, 4); FX.stop = Math.max(FX.stop, q.sharp ? .06 : .035); FX.impact(q.o.x - q.f.dir * 44, GROUND - SC * (q.m.lv === 'high' ? 262 : 168), q.f.dir, .2); }
     else if (e === 'blocked') { Snd.block(); FX.shake = Math.max(FX.shake, 3); FX.stop = Math.max(FX.stop, .03); FX.impact(q.o.x - q.f.dir * 48, GROUND - SC * 276, q.f.dir, .14); }
     else if (e === 'broken') { Snd.block(); Snd.hit(.8); FX.word(q.o.x, GROUND - SC * 350, q.o.anim === 'stun' && q.o.spent ? '숨이 찼다' : '가드 붕괴'); FX.shake = 10; }
+    else if (e === 'morph') { FX.word(q.f.x, GROUND - SC * 350, '독왕'); FX.shake = 18; FX.stop = Math.max(FX.stop, .12); FX.slow = Math.max(FX.slow, .5); FX.dustUp(q.f.x, 18); Snd.upper(); Snd.cheer(1.8); }
     else if (e === 'slip') { FX.word(q.o.x, GROUND - SC * 330, '흘림'); }
     else if (e === 'down') { FX.slow = Math.max(FX.slow, .7); FX.shake = 14; Scene.hype = 1.4; Snd.cheer(1.8); this.fell = false; this.lastDown = q.o; }
     else if (e === 'count') { Snd.tick(); }
@@ -49,12 +50,12 @@ const Game = {
   settle() {
     if (this.cfg.kind === 'versus') { const o = this.fight.over, v = Save.d.vs; VS.playing = false; if (o.win) v.w++; else v.l++; Save.put(); this.clearPad(); this.mode = 'after'; veil(); UI.friendResult(o); return; }
     const o = this.fight.over, d = Save.d, { cfg } = this, before = d.streak; let prize, crown = false;
-    const got0 = o.win ? trophyFor(cfg.kind, cfg.kind === 'story' && cfg.i < d.stage, before, o.how === 'KO') : 0, extra = Math.round(got0 * myGlove().tro / 100), mul = Abuse.on('trophy2') ? 2 : 1, got = (got0 + extra) * mul; d.trophy += got;
+    const vp = myVip(), base = o.win ? trophyFor(cfg.kind, cfg.kind === 'story' && cfg.i < d.stage, before, o.how === 'KO')  : 0, got0 = Math.round(base * vp.tro), extra = Math.round(base * myGlove().tro / 100), mul = Abuse.on('trophy2') ? 2 : 1, got = (got0 + extra) * mul; d.trophy += got;
     if (cfg.kind === 'endless') { prize = o.win ? cfg.foe.prize : Math.round(cfg.foe.prize * .3 / 10) * 10; if (o.win) { d.streak++; d.best = Math.max(d.best, d.streak); } else d.streak = 0; }
     else { const again = cfg.i < d.stage; prize = o.win ? (again ? cfg.foe.prize / 2 : cfg.foe.prize) : Math.round(cfg.foe.prize * .3 / 10) * 10;
       if (o.win && !again) { d.stage = Math.min(FOES.length, d.stage + 1); if (cfg.i === 5 && !d.champion) { d.champion = true; crown = true; } } }
-    d.money += prize; if (o.win) { d.wins++; if (o.how === 'KO') d.kos++; } else d.losses++; Save.put();
-    this.clearPad(); this.mode = 'after'; const show = () => { this.mode = 'after'; veil(); UI.result({ over: o, me: this.me, foe: this.foe, prize, got, extra, mul, kind: cfg.kind, streak: before }); };
+    prize = Math.round(prize * vp.prize / 10) * 10; d.money += prize; if (o.win) { d.wins++; if (o.how === 'KO') d.kos++; } else d.losses++; Save.put();
+    this.clearPad(); this.mode = 'after'; const show = () => { this.mode = 'after'; veil(); UI.result({ over: o, me: this.me, foe: this.foe, prize, got, extra, mul, vip: got0 - base, kind: cfg.kind, streak: before }); };
     if (crown) { this.mode = 'cut'; $('#skip').hidden = false; Cut.play('ending', () => { $('#skip').hidden = true; show(); }); } else show();
   },
   clearPad() { $('#pad').hidden = $('#pauseBtn').hidden = true; },
@@ -68,7 +69,7 @@ const Game = {
     if (this.mode !== 'fight' || this.paused || Upper.on) return;
     const g = this.fight; if (g.phase === 'count') { if (g.down === this.me) { if (VS.guest) VS.act('rise'); else g.tapRise(); Snd.ui(); } return; }
     if (VS.guest) { if (a) VS.act(a); return; }
-    if (EVADES.includes(a)) g.evade(this.me, a); else if (a) g.act(this.me, a);
+    if (a === 'venom') g.morph(this.me); else if (EVADES.includes(a)) g.evade(this.me, a); else if (a) g.act(this.me, a);
   },
   /* 숙이기와 허리 막기는 누르는 순간 나가고, 놓을 때까지 이어진다. side는 화면에서 민 방향 */
   dodge(k, side) { if (k === 'waist') k = side * (this.me ? this.me.dir : 1) < 0 ? 'waistB' : 'waistF'; if (this.held.dodge === k) return; this.held.dodge = k; if (k) this.tap(k); },
@@ -102,6 +103,7 @@ const Game = {
   },
 
   animate(f, dt) {
+    if ((f.venom > 0) !== !!f.beast) { f.beast = f.venom > 0; if (f.beast) f.human = f.look; f.look = f.beast ? { ...f.human, ...VENOM.look, bulk: (f.human.bulk || 1) + .12 } : f.human; f.pic = null; }
     const an = f.anim, M = MOTIONS[an]; f.bob += dt * (f.tired ? 3.4 : 5.2);
     if (f.state === 'punch' && an === f.move) f.animT = f.t;
     else if (f.state === 'hit') f.animT += dt * Math.max(.7, M.dur / Math.max(.2, f.lock)); else f.animT += dt;
@@ -134,8 +136,14 @@ const Game = {
     const loc = q => [(q.x - f.x) * f.dir / SC, q.y]; f.J = solve(p, { l: loc(F.l), r: loc(F.r) });
     if (f.state === 'punch' && dt > 0) { const M2 = MOTIONS[f.move], i = Math.min(f.hitI, M2.hit.length - 1), at = f.t - M2.hit[Math.max(0, f.hitI - 1)]; if (M2.hit[i] - f.t < .1 && M2.hit[i] - f.t > 0 || (f.hitI && at < .07)) { const hd = M2.hand[Math.max(0, f.t < M2.hit[i] ? i : f.hitI - 1)], e = (hd === 'f' ? f.J.lR : hd === 'l' ? f.J.aL : f.J.aR).end; FX.trace(f, f.x + f.dir * SC * e[0], GROUND + SC * e[1]); } }
   },
+  /* 독왕의 기운 */
+  fume(c, f) {
+    const t = this.t, x = f.x, y = GROUND - SC * 170, a = Math.min(1, f.venom) * (.8 + Math.sin(t * 7) * .2), g = c.createRadialGradient(x, y, 20, x, y, 250); g.addColorStop(0, `rgba(140,220,70,${.34 * a})`); g.addColorStop(1, 'rgba(90,30,140,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(x - 250, y - 250, 500, 500);
+    if (!Save.d.calm) for (let i = 0; i < 12; i++) { const u = (t * (.5 + i % 3 * .16) + i * .37) % 1, s = (1 - u) * (5 + i % 4 * 2); c.fillStyle = i % 3 ? `rgba(150,224,74,${.5 * (1 - u) * a})` : `rgba(150,80,220,${.6 * (1 - u) * a})`; c.beginPath(); c.arc(x + Math.sin(i * 2.4 + t * 2) * (46 + i * 4), GROUND - 20 - u * 330, s, 0, TAU); c.fill(); }
+    c.restore();
+  },
   boxer(c, f) {
-    if (!f.J) return; const low = f.hp / f.maxHp;
+    if (!f.J) return; if (f.venom > 0) this.fume(c, f); const low = f.hp / f.maxHp;
     shadow(c, f.x + f.dir * SC * f.pose.hx * .6, GROUND, 1);
     Rig.draw(c, f.x, GROUND, f.dir, SC, f.J, f.look, { flash: f.flash * .3 * (Save.d.calm ? .3 : 1), angry: 1, reflect: .15, bruise: clamp(1.1 - low * 1.4, 0, 1), closed: f.state === 'hit' && f.t < .12 || f.anim === 'down', open: f.state === 'hit' && MOVES ? 2.5 : f.tired ? 1.6 : 0, rimX: f.x < 640 ? -2 : 2 });
   },
@@ -159,6 +167,7 @@ const Game = {
   backdrop(c, vw, real) {
     const q = UI.preview; c.save(); const z = 1.24; c.translate(vw / 2, 0); c.scale(z, z); const fx = this.port ? 640 : 640 + vw * .2; const show = q && q.anim && !this.port; c.translate(-640, show ? -210 : -118);
     Scene.draw(c, UI.name === 'card' ? FOES[UI.foeI].venue : UI.name === 'endless' ? 2 : 0, this.t, Math.sin(this.t * .1) * 20, .9); c.fillStyle = 'rgba(5,4,5,.4)'; c.fillRect(-500, -100, 2300, 900);
+    if (q && q.empty) { c.fillStyle = 'rgba(4,3,4,.5)'; c.fillRect(-500, -100, 2300, 900); Scene.lights(c, this.t, .5); c.restore(); return; }
     if (q && q.glove) { this.showcase(c, q.glove, fx); c.restore(); return; }
     let p, look = myLook(), dir = -1;
     if (q && q.anim) { q.t += real; dir = q.dir; let id = q.anim, D = MOTIONS[id] ? MOTIONS[id].dur : 0, t = q.t;
@@ -230,6 +239,10 @@ const Game = {
       eq.forEach((s, i) => { if (!s) return; const x = vw - 40 - (1 - i) * 210, m = MOVES[s], cd = this.me.cd[s] || 0, ok = g.can(this.me, s); tx(`${['Q', 'E'][i]}  ${m.name}`, x, by - 13, `600 16px ${SERIF}`, 'right', ok ? '#ece0c6' : '#766c5e'); const r = m.spirit ? this.me.spirit / 100 : 1 - cd / m.cd; c.fillStyle = 'rgba(236,224,198,.13)'; c.fillRect(x - 170, by - 4, 170, 3); c.fillStyle = ok ? '#ece0c6' : '#766c5e'; c.fillRect(x - 170 * r, by - 4, 170 * r, 3); });
     } else { c.fillStyle = 'rgba(236,224,198,.13)'; c.fillRect(112, 88, W * .6, 4); c.fillStyle = '#b01c27'; c.fillRect(112, 88, W * .6 * this.me.spirit / 100, 4);
       eq.forEach((s, i) => { const b = document.querySelector(`[data-skill="${i}"]`); if (s) b.classList.toggle('off', !g.can(this.me, s)); }); }
+    if (this.me.toxic) {
+      const m = this.me, ok = g.canMorph(m), r = m.venom > 0 ? m.venom / VENOM.time : m.spirit / 100; $('#morph').classList.toggle('off', !ok && !(m.venom > 0)); $('#morph').classList.toggle('lit', ok);
+      if (!isTouch && !this.port) { tx(m.venom > 0 ? `독왕 ${Math.ceil(m.venom)}초` : 'R  독왕 변신', bx, by - 45, `600 16px ${SERIF}`, 'left', ok || m.venom > 0 ? '#a6e05a' : '#766c5e'); c.fillStyle = 'rgba(236,224,198,.13)'; c.fillRect(bx, by - 37, 210, 3); c.fillStyle = '#a6e05a'; c.fillRect(bx, by - 37, 210 * r, 3); }
+    }
     if (this.me.combo > 1) { tx(`${this.me.combo}연타`, 40, 148, `700 30px ${SERIF}`, 'left', '#ece0c6'); }
     if (g.phase === 'count' && g.count) {
       tx(String(g.count), vw / 2, 330, `700 150px ${SERIF}`, 'center', 'rgba(240,230,206,.95)');
@@ -242,11 +255,11 @@ const Game = {
 /* 장면이 바뀔 때 검은 막에서 서서히 밝아진다 */
 function veil() { const v = $('#veil'); v.classList.remove('lift'); void v.offsetWidth; v.classList.add('lift'); }
 
-const KEYS = { KeyA: 'jab', KeyS: 'straight', KeyD: 'hook', KeyF: 'body', KeyW: 'upper', KeyZ: 'lowKick', KeyX: 'highKick', ArrowUp: 'lean' }, HOLD = { ArrowLeft: 'left', ArrowRight: 'right', Space: 'guard' }, DODGE = { ArrowDown: 'duck', KeyC: 'waist' };
+const KEYS = { KeyA: 'jab', KeyS: 'straight', KeyD: 'hook', KeyF: 'body', KeyW: 'upper', KeyZ: 'lowKick', KeyX: 'highKick', KeyR: 'venom', ArrowUp: 'lean' }, HOLD = { ArrowLeft: 'left', ArrowRight: 'right', Space: 'guard' }, DODGE = { ArrowDown: 'duck', KeyC: 'waist' };
 addEventListener('keydown', e => {
   Snd.unlock();
   if (Cut.on) { if (['Escape', 'Enter', 'Space'].includes(e.code) && !e.repeat) { e.preventDefault(); Cut.skip(); } return; }
-  if (Game.mode !== 'fight') { if (e.code === 'Escape' && ['options', 'card', 'gym', 'endless', 'road', 'shop', 'account', 'friend', 'admin'].includes(UI.name)) UI.menu(); return; }
+  if (Game.mode !== 'fight') { if (e.code === 'Escape' && ['options', 'card', 'gym', 'endless', 'road', 'shop', 'account', 'friend', 'admin', 'checkout'].includes(UI.name)) UI.menu(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (Game.paused || UI.name === 'pause') UI.resume(); else Game.pauseNow(); return; }
   if (Game.paused) return;
   if (HOLD[e.code]) { e.preventDefault(); if (!e.repeat && Game.fight.phase === 'count') Game.tap(); Game.held[HOLD[e.code]] = 1; }

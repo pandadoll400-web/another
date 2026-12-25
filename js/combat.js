@@ -1,4 +1,6 @@
 /* 경기 규칙. 그리기와 분리되어 있어 화면 없이도 돌아간다. */
+/* 맹독 글러브의 변신. 때린 상대에게는 독이 남지만 독만으로 쓰러지지는 않는다 */
+const VENOM = { time: 12, dmg: 1.25, take: .85, spd: 1.12, poison: 3, bite: 1.4, look: { skin: [92, 62, 128], hair: [150, 224, 74], hairStyle: 'mohawk', beard: 0, trunk: [22, 18, 28], trim: [150, 224, 74], boot: [40, 26, 56], band: null } };
 const EVADES = ['lean', 'duck', 'waistF', 'waistB'], DUCK_MAX = .9;
 class Boxer {
   constructor(name, st, look, x, dir) {
@@ -9,7 +11,7 @@ class Boxer {
     this.spirit = 0; this.downs = 0; this.vx = 0; this.mv = 0;
     this.state = 'idle'; this.t = 0; this.lock = 0; this.move = null; this.hitI = 0;
     this.buf = null; this.bufT = 0; this.cd = {}; this.guard = false; this.hold = ''; this.spent = false; this.want = ''; this.wantT = 0; this.leanCd = 0; this.slipT = 0; this.combo = 0; this.comboT = 0; this.taken = 0;
-    this.landed = 0; this.dealt = 0; this.roundDealt = 0; this.cards = 0; this.thrown = {};
+    this.toxic = false; this.venom = 0; this.poison = 0; this.landed = 0; this.dealt = 0; this.roundDealt = 0; this.cards = 0; this.thrown = {};
     this.anim = 'idle'; this.animT = 0; this.flash = 0; this.bob = Math.random() * 6;
     this.pose = { ...STANCE }; this.from = null; this.blend = 1; this.feet = null;
   }
@@ -32,6 +34,11 @@ class Fight {
     if (this.phase !== 'fight' || !MOVES[id]) return false;
     f.buf = id; f.bufT = .2; return true;
   }
+  canMorph(f) { return this.phase === 'fight' && f.toxic && !(f.venom > 0) && f.spirit >= 100 && ['idle', 'block', 'lean', 'duck', 'waist', 'punch'].includes(f.state); }
+  morph(f) {
+    if (!this.canMorph(f)) { if (f.toxic) this.on('refuse', { f, id: 'venom' }); return false; }
+    f.spirit = 0; f.venom = VENOM.time; f.poison = 0; f.st = f.maxSt; this.on('morph', { f }); return true;
+  }
   can(f, id) {
     const m = MOVES[id];
     return !(f.cd[id] > 0) && f.st >= Math.min(m.cost, 8) && (!m.spirit || f.spirit >= m.spirit);
@@ -53,7 +60,7 @@ class Fight {
     const m = MOVES[id];
     f.buf = null;
     if (!this.can(f, id)) { this.on('refuse', { f, id }); return; }
-    f.speed = f.spd * (f.tired ? .72 : 1);
+    f.speed = f.spd * (f.tired ? .72 : 1) * (f.venom > 0 ? VENOM.spd : 1);
     f.st = Math.max(0, f.st - m.cost); if (m.cd) f.cd[id] = m.cd; if (m.spirit) f.spirit = 0;
     f.move = id; f.hitI = 0; f.whiff = false; f.hitAny = false;
     f.wasSlip = f.slipT > 0; f.thrown[id] = (f.thrown[id] || 0) + 1;
@@ -94,6 +101,7 @@ class Fight {
   stepBoxer(f, dt) {
     const o = this.other(f), fight = this.phase === 'fight';
     f.t += dt; f.flash = Math.max(0, f.flash - dt * 6); f.slipT = Math.max(0, f.slipT - dt); f.limp = Math.max(0, (f.limp || 0) - dt); f.leanCd = Math.max(0, f.leanCd - dt); if (f.wantT > 0) f.wantT -= dt; else f.want = ''; if (!f.hold) f.spent = false;
+    if (fight) { f.venom = Math.max(0, f.venom - dt); if (f.poison > 0) { f.poison -= dt; if (f.hp > 1) f.hp = Math.max(1, f.hp - VENOM.bite * dt); } }
     f.comboT -= dt; if (f.comboT <= 0) f.combo = 0;
     for (const k in f.cd) f.cd[k] = Math.max(0, f.cd[k] - dt);
     if (f.bufT > 0) { f.bufT -= dt; if (f.bufT <= 0) f.buf = null; }
@@ -148,7 +156,7 @@ class Fight {
     }
     const waist = o.state === 'waist' && o.t > .03 && (m.kick || m.lv === 'body');
     if (m.limp && !waist) o.limp = m.limp;                 // 다리를 맞으면 한동안 발이 무겁다
-    let dmg = m.dmg[i] * DMG * f.pow * (f.tired ? .7 : 1) * (.94 + this.rng() * .12);
+    let dmg = m.dmg[i] * DMG * f.pow * (f.tired ? .7 : 1) * (.94 + this.rng() * .12) * (f.venom > 0 ? VENOM.dmg : 1) * (o.venom > 0 ? VENOM.take : 1);
     const heavy = m.weight;
     if (waist) {                                 // 허리로 받는다. 닿기 직전에 받아내면 되받아칠 틈이 생긴다
       const sharp = o.t < .2; o.st -= dmg * .8; dmg *= m.kick ? .15 : .3; o.hp -= dmg; f.dealt += dmg; f.roundDealt += dmg; f.hitAny = true; o.vx = f.dir * 90 * heavy;
@@ -179,6 +187,7 @@ class Fight {
     if (f.combo > 4) dmg *= .8;
     f.wasSlip = false;
     o.hp -= dmg; f.dealt += dmg; f.roundDealt += dmg; f.landed++; f.hitAny = true; o.flash = .55; o.combo = 0;
+    if (f.venom > 0 && !(o.venom > 0)) o.poison = VENOM.poison;
     if (m.drain) o.st = Math.max(0, o.st - m.drain);
     f.spirit = Math.min(100, f.spirit + dmg * 1.1 + (counter ? 8 : 0)); o.spirit = Math.min(100, o.spirit + dmg * .9);
     o.vx = f.dir * (m.push || 90 + 200 * heavy) * (counter ? 1.3 : 1);

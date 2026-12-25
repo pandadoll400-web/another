@@ -29,7 +29,7 @@ async function firebaseBackend() {
   return {
     TS: D.serverTimestamp(), now: () => Date.now() + offset,
     signUp: async (email, pw, name) => { const c = await U.createUserWithEmailAndPassword(auth, email, pw); try { await U.updateProfile(c.user, { displayName: name }); } catch (e) { /* 이름은 계정 저장에도 있다 */ } return { ...me(c.user), name }; },
-    signIn: async (email, pw) => me((await U.signInWithEmailAndPassword(auth, email, pw)).user), signOut: () => U.signOut(auth), onAuth: cb => U.onAuthStateChanged(auth, u => cb(me(u))),
+    signIn: async (email, pw) => me((await U.signInWithEmailAndPassword(auth, email, pw)).user), signOut: () => U.signOut(auth), token: async () => auth.currentUser ? auth.currentUser.getIdToken() : '', onAuth: cb => U.onAuthStateChanged(auth, u => cb(me(u))),
     get: async p => (await inTime(D.get(ref(p)), 12000)).val(), set: (p, v) => D.set(ref(p), v), update: (p, v) => D.update(ref(p), v), remove: p => D.remove(ref(p)),
     on: (p, cb, err) => D.onValue(ref(p), s => cb(s.val()), e => err && err(e)),
     onDisc: p => D.onDisconnect(ref(p)).remove(), offDisc: p => D.onDisconnect(ref(p)).cancel(), onConn: cb => D.onValue(ref('.info/connected'), s => cb(!!s.val()))
@@ -37,7 +37,7 @@ async function firebaseBackend() {
 }
 
 const NET = {
-  b: null, state: 'off', user: null, conn: false, synced: false, kicked: false, choice: null, live: {}, online: 0, names: [], offs: [], timer: 0, busy: false,
+  b: null, state: 'off', user: null, conn: false, synced: false, kicked: false, choice: null, live: {}, online: 0, names: [], paid: {}, offs: [], timer: 0, busy: false,
   acctKey: 'lastround.acct', device: Math.random().toString(36).slice(2) + Date.now().toString(36),
   get admin() { return !!this.user && this.user.email === nickEmail(ADMIN_NICK); },
   now() { return this.b ? this.b.now() : Date.now(); },
@@ -68,10 +68,11 @@ const NET = {
   enter(u) {
     if (this.user && this.user.uid === u.uid) { if (u.name) this.user.name = u.name; return this.entering; }
     this.drop(); this.user = { ...u }; this.kicked = this.synced = false; this.choice = null; this.presence();
+    this.offs.push(this.b.on('paid/' + u.uid, v => { this.paid = v && typeof v === 'object' ? v : {}; this.changed(true); }, () => { }));
     if (this.admin) this.offs.push(this.b.on('presence', p => { this.online = p ? Object.keys(p).length : 0; this.names = Object.values(p || {}).map(q => String(q && q.n || '').toLowerCase()); this.changed(); }, () => { }));
     return this.entering = this.sync();
   },
-  drop() { for (const f of this.offs) f(); this.offs = []; if (this.sessOff) this.sessOff(); this.sessOff = null; },
+  drop() { this.paid = {}; for (const f of this.offs) f(); this.offs = []; if (this.sessOff) this.sessOff(); this.sessOff = null; },
   /* wipe: 직접 로그아웃했을 때만 이 기기를 새 기록으로 되돌린다 */
   exit(wipe) {
     clearTimeout(this.timer); this.timer = 0; this.drop(); this.user = null; this.synced = this.kicked = false; this.choice = null; this.online = 0; VS.leave();

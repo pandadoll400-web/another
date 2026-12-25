@@ -6,7 +6,8 @@ const RARITY = [
   { name: '영웅',   col: '#cfa75a', w: 8 },
   { name: '신화',   col: '#d8505a', w: 3.5 },
   { name: '비밀',   col: '#f4ead2', w: .5 },
-  { name: '한정',   col: '#a9d3e6', w: 0 }        // 어드민이 켠 동안에만 판다. 진열 추첨에는 나오지 않는다
+  { name: '한정',   col: '#a9d3e6', w: 0 },        // 어드민이 켠 동안에만 판다. 진열 추첨에는 나오지 않는다
+  { name: '인피니티', col: '#a6e05a', w: 0 }    // 현질 탭에서만 판다
 ];
 const G_GOLD = [206, 164, 88], G_BONE = [226, 214, 190], G_COAL = [38, 35, 38];
 /* pat: 겉면 문양, a: 문양 색 */
@@ -30,6 +31,7 @@ const GLOVES = [
   { id: 'snow',    name: '첫눈',       r: 6, price: 15000, hp: 50, dmg: 42, tro: 150, c: [188, 206, 216], cuff: [40, 54, 78], pat: 'snow', a: [38, 66, 104], line: '녹기 전에 잡은 사람의 것.' },
   { id: 'comet',   name: '혜성',       r: 6, price: 18000, hp: 42, dmg: 52, tro: 150, c: [24, 30, 58], cuff: [168, 184, 204], pat: 'comet', a: [220, 234, 246], line: '다음에 언제 올지는 아무도 모른다.' },
   { id: 'crown',   name: '왕관',       r: 6, price: 20000, hp: 50, dmg: 50, tro: 160, c: [92, 12, 34], cuff: [232, 224, 206], pat: 'crown', a: [244, 206, 116], line: '왕은 매번 바뀐다. 왕관은 하나다.' },
+  { id: 'toxin', name: '맹독', r: 7, price: 0, cash: true, hp: 55, dmg: 55, tro: 170, c: [58, 34, 82], cuff: [22, 18, 28], pat: 'snake', a: [150, 224, 74], line: '낀 사람의 피까지 바꾼다는 글러브.' },
   // 등급마다 세 개씩 더한 것
   { id: 'alley', name: '골목', r: 0, price: 280, hp: 4, dmg: 3, tro: 0, c: [70,74,70], cuff: [126,44,36], pat: '', a: [226,214,190], line: '넘어진 곳에서 주웠다.' },
   { id: 'sand', name: '모래주머니', r: 0, price: 300, hp: 5, dmg: 1, tro: 0, c: [172,146,104], cuff: [92,72,50], pat: '', a: [226,214,190], line: '맞는 데에는 익숙하다.' },
@@ -57,7 +59,9 @@ const GLOVES = [
 const limitedNow = () => GLOVES.filter(g => g.r === 6 && Abuse.on('lim_' + g.id));
 const gloveOf = id => GLOVES.find(g => g.id === id) || GLOVES[0];
 const gloveLook = (g, base) => ({ ...base, glove: g.c, cuff: g.cuff, gpat: g.pat, gcol: g.a });
-const myGlove = () => gloveOf(Save.d.glove);
+/* 결제한 글러브는 서버에 적힌 것만 인정한다. 저장을 고쳐도 낄 수 없다 */
+const ownGlove = g => g.cash ? typeof NET !== 'undefined' && !!NET.paid[g.id] : Save.d.gloves.includes(g.id);
+const myGlove = () => { const g = gloveOf(Save.d.glove); return g.cash && !ownGlove(g) ? GLOVES[0] : g; };
 const myLook = () => gloveLook(myGlove(), PLAYER_LOOK);
 
 /* 진열은 시각으로 정해진다. 새로고침해도 같은 시간 안에는 모두에게 같은 상품이 나온다.

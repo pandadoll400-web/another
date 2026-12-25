@@ -119,6 +119,14 @@
         }
       }
     },
+    "paid": {
+      "$uid": {
+        ".read": "auth != null"
+      }
+    },
+    "orders": {
+      ".indexOn": "at"
+    },
     "live": {
       ".read": true,
       ".write": "auth != null && auth.token.email === 'no5sxc53ymuzq@anotherfighter.game'",

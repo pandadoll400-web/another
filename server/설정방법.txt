@@ -1,0 +1,23 @@
+어나더 파이터 결제 연결 순서 (부모님과 함께)
+
+지금은 결제가 꺼져 있다. 아래를 하기 전까지 게임에 "현질" 탭이 나오지 않는다.
+비밀 키는 채팅, GitHub, 게임 파일에 절대 붙여넣지 않는다. Cloudflare의 Secret에만 넣는다.
+
+[1] 시험 결제 (진짜 돈은 나가지 않는다)
+ 1. GitHub 저장소 Settings > Pages에서 main 브랜치를 켠다.
+    게임 주소: https://pandadoll400-web.github.io/another/
+ 2. Firebase 콘솔 > Realtime Database > 규칙에 firebase/database.rules.json 전체를 붙여넣고 게시한다.
+ 3. Firebase 콘솔 > 프로젝트 설정 > 서비스 계정에서 새 비공개 키를 만든다. (파일을 남에게 주지 않는다)
+ 4. Firebase 콘솔 > Authentication > 설정 > 승인된 도메인에 pandadoll400-web.github.io를 넣는다.
+ 5. 토스페이먼츠 개발자센터에 가입해 "API 개별 연동 키"의 테스트 키 두 개를 확인한다. (test_ck_..., test_sk_...)
+ 6. Cloudflare에 가입해 Worker를 만들고 server/worker.js 내용을 넣는다.
+    변수: MODE=test, ORIGIN=https://pandadoll400-web.github.io, TOSS_CLIENT=test_ck_...
+    비밀(Secret): TOSS_SECRET=test_sk_..., FB_ACCOUNT=3번 파일 내용 전체
+ 7. js/pay.js의 url에 Worker 주소를 넣는다. 시험 중에는 weqwxe3 계정만 살 수 있다.
+
+[2] 진짜 결제를 켜기 전에 (어른이 확인)
+ - 사업자등록, 토스페이먼츠 계약과 심사
+ - 통신판매업 신고가 필요한지 구청에 문의
+ - 게임 등급분류가 필요한지 게임물관리위원회에 문의
+ - 이용약관, 개인정보 처리방침, 환불 규정, 판매자 정보
+ 다 끝나면 MODE=live, live_ck_ / live_sk_ 키, SELLER(판매자 정보)를 넣는다. 하나라도 빠지면 서버가 판매를 막는다.
