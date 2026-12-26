@@ -7,7 +7,7 @@ const RARITY = [
   { name: '신화',   col: '#d8505a', w: 3.5 },
   { name: '비밀',   col: '#f4ead2', w: .5 },
   { name: '한정',   col: '#a9d3e6', w: 0 },        // 어드민이 켠 동안에만 판다. 진열 추첨에는 나오지 않는다
-  { name: '인피니티', col: '#a6e05a', w: 0 }    // 현질 탭에서만 판다
+  { name: '인피니티', col: '#a6e05a', w: 0 }    // 진열대 맨 아래에 늘 있다
 ];
 const G_GOLD = [206, 164, 88], G_BONE = [226, 214, 190], G_COAL = [38, 35, 38];
 /* pat: 겉면 문양, a: 문양 색 */
@@ -31,7 +31,7 @@ const GLOVES = [
   { id: 'snow',    name: '첫눈',       r: 6, price: 15000, hp: 50, dmg: 42, tro: 150, c: [188, 206, 216], cuff: [40, 54, 78], pat: 'snow', a: [38, 66, 104], line: '녹기 전에 잡은 사람의 것.' },
   { id: 'comet',   name: '혜성',       r: 6, price: 18000, hp: 42, dmg: 52, tro: 150, c: [24, 30, 58], cuff: [168, 184, 204], pat: 'comet', a: [220, 234, 246], line: '다음에 언제 올지는 아무도 모른다.' },
   { id: 'crown',   name: '왕관',       r: 6, price: 20000, hp: 50, dmg: 50, tro: 160, c: [92, 12, 34], cuff: [232, 224, 206], pat: 'crown', a: [244, 206, 116], line: '왕은 매번 바뀐다. 왕관은 하나다.' },
-  { id: 'toxin', name: '맹독', r: 7, price: 0, cash: true, hp: 55, dmg: 55, tro: 170, c: [58, 34, 82], cuff: [22, 18, 28], pat: 'snake', a: [150, 224, 74], line: '낀 사람의 피까지 바꾼다는 글러브.' },
+  { id: 'toxin', name: '맹독', r: 7, price: 100000, hp: 55, dmg: 55, tro: 170, c: [58, 34, 82], cuff: [22, 18, 28], pat: 'snake', a: [150, 224, 74], line: '낀 사람의 피까지 바꾼다는 글러브.' },
   // 등급마다 세 개씩 더한 것
   { id: 'alley', name: '골목', r: 0, price: 280, hp: 4, dmg: 3, tro: 0, c: [70,74,70], cuff: [126,44,36], pat: '', a: [226,214,190], line: '넘어진 곳에서 주웠다.' },
   { id: 'sand', name: '모래주머니', r: 0, price: 300, hp: 5, dmg: 1, tro: 0, c: [172,146,104], cuff: [92,72,50], pat: '', a: [226,214,190], line: '맞는 데에는 익숙하다.' },
@@ -59,19 +59,19 @@ const GLOVES = [
 const limitedNow = () => GLOVES.filter(g => g.r === 6 && Abuse.on('lim_' + g.id));
 const gloveOf = id => GLOVES.find(g => g.id === id) || GLOVES[0];
 const gloveLook = (g, base) => ({ ...base, glove: g.c, cuff: g.cuff, gpat: g.pat, gcol: g.a });
-/* 산 글러브는 서버에 적힌 것만 인정한다. 저장을 고쳐도 낄 수 없다 */
-const ownGlove = g => g.cash ? typeof NET !== 'undefined' && !!NET.paid[g.id] : Save.d.gloves.includes(g.id);
-const myGlove = () => { const g = gloveOf(Save.d.glove); return g.cash && !ownGlove(g) ? GLOVES[0] : g; };
+const ownGlove = g => Save.d.gloves.includes(g.id);
+const myGlove = () => gloveOf(Save.d.glove);
 const myLook = () => gloveLook(myGlove(), PLAYER_LOOK);
 
 /* 진열은 시각으로 정해진다. 새로고침해도 같은 시간 안에는 모두에게 같은 상품이 나온다.
-   네잎클로버가 켜져 있으면 5분마다 바뀌고 좋은 등급이 두 배로 나온다. 이때의 진열 번호는 LUCK_BASE부터 센다 */
+   네잎클로버가 켜져 있으면 5분마다 바뀌고 좋은 등급이 두 배로 나온다. 이때의 진열 번호는 LUCK_BASE부터 센다.
+   황금 클로버(4배럭)는 LUCK4_BASE부터 세고, 둘 다 켜져 있으면 이쪽을 쓴다 */
 const SHOP_MS = 10 * 60 * 1000, SHOP_SLOTS = 4;
-const LUCK_MS = 5 * 60 * 1000, LUCK_BASE = 1e8, LUCK_W = [18, 28, 30, 16, 7, 1];
-const lucky = () => Abuse.on('luck2');
-const shopTurn = (now = Date.now()) => lucky() ? LUCK_BASE + Math.floor(now / LUCK_MS) : Math.floor(now / SHOP_MS);
-const shopLeft = (now = Date.now()) => lucky() ? Math.min(LUCK_MS - now % LUCK_MS, Abuse.left('luck2')) : SHOP_MS - now % SHOP_MS;
-const oddsOf = turn => RARITY.map((q, i) => turn >= LUCK_BASE ? LUCK_W[i] || 0 : q.w);
+const LUCK_MS = 5 * 60 * 1000, LUCK_BASE = 1e8, LUCK_W = [18, 28, 30, 16, 7, 1], LUCK4_BASE = 2e8, LUCK4_W = [4, 10, 38, 32, 14, 2];
+const lucky = () => Abuse.on('luck4') ? 'luck4' : Abuse.on('luck2') ? 'luck2' : '';
+const shopTurn = (now = Date.now()) => lucky() ? (lucky() === 'luck4' ? LUCK4_BASE : LUCK_BASE) + Math.floor(now / LUCK_MS) : Math.floor(now / SHOP_MS);
+const shopLeft = (now = Date.now()) => lucky() ? Math.min(LUCK_MS - now % LUCK_MS, Abuse.left(lucky())) : SHOP_MS - now % SHOP_MS;
+const oddsOf = turn => RARITY.map((q, i) => turn >= LUCK4_BASE ? LUCK4_W[i] || 0 : turn >= LUCK_BASE ? LUCK_W[i] || 0 : q.w);
 function shopStock(turn) {
   let s = (turn * 48271 + 11) % 2147483647; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; r(); r(); r();
   const out = [], W = oddsOf(turn), total = W.reduce((a, w) => a + w, 0);

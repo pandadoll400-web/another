@@ -11,7 +11,7 @@ class Boxer {
     this.spirit = 0; this.downs = 0; this.vx = 0; this.mv = 0;
     this.state = 'idle'; this.t = 0; this.lock = 0; this.move = null; this.hitI = 0;
     this.buf = null; this.bufT = 0; this.cd = {}; this.guard = false; this.hold = ''; this.spent = false; this.want = ''; this.wantT = 0; this.leanCd = 0; this.slipT = 0; this.combo = 0; this.comboT = 0; this.taken = 0;
-    this.toxic = false; this.venom = 0; this.poison = 0; this.landed = 0; this.dealt = 0; this.roundDealt = 0; this.cards = 0; this.thrown = {};
+    this.boost = 1; this.toxic = false; this.venom = 0; this.poison = 0; this.landed = 0; this.dealt = 0; this.roundDealt = 0; this.cards = 0; this.thrown = {};
     this.anim = 'idle'; this.animT = 0; this.flash = 0; this.bob = Math.random() * 6;
     this.pose = { ...STANCE }; this.from = null; this.blend = 1; this.feet = null;
   }
@@ -156,7 +156,7 @@ class Fight {
     }
     const waist = o.state === 'waist' && o.t > .03 && (m.kick || m.lv === 'body');
     if (m.limp && !waist) o.limp = m.limp;                 // 다리를 맞으면 한동안 발이 무겁다
-    let dmg = m.dmg[i] * DMG * f.pow * (f.tired ? .7 : 1) * (.94 + this.rng() * .12) * (f.venom > 0 ? VENOM.dmg : 1) * (o.venom > 0 ? VENOM.take : 1);
+    let dmg = m.dmg[i] * DMG * f.pow * (f.tired ? .7 : 1) * (.94 + this.rng() * .12) * (f.venom > 0 ? VENOM.dmg : 1) * f.boost * (o.venom > 0 ? VENOM.take : 1);
     const heavy = m.weight;
     if (waist) {                                 // 허리로 받는다. 닿기 직전에 받아내면 되받아칠 틈이 생긴다
       const sharp = o.t < .2; o.st -= dmg * .8; dmg *= m.kick ? .15 : .3; o.hp -= dmg; f.dealt += dmg; f.roundDealt += dmg; f.hitAny = true; o.vx = f.dir * 90 * heavy;

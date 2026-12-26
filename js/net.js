@@ -15,12 +15,6 @@ function nickEmail(name) {
   if (bits) out += A[v << (5 - bits) & 31];
   return 'n' + out + '@anotherfighter.game';
 }
-/* 로그인용 주소를 닉네임으로 되돌린다. 신청한 사람이 남의 닉네임을 적을 수 없게 서버가 확인한 주소에서 읽는다 */
-function nickOf(email) {
-  const A = 'abcdefghijklmnopqrstuvwxyz234567', out = []; let bits = 0, v = 0;
-  for (const c of String(email).split('@')[0].slice(1)) { v = (v << 5 | A.indexOf(c)) & 0xffff; bits += 5; if (bits >= 8) { bits -= 8; out.push(v >>> bits & 255); } }
-  const s = new TextDecoder().decode(new Uint8Array(out)); return nickEmail(s) === email && NICK_RE.test(s) ? s : '알 수 없는 계정';
-}
 const AUTH_ERR = {
   'auth/email-already-in-use': '이미 있는 닉네임입니다', 'auth/weak-password': '비밀번호는 6자 이상이어야 합니다',
   'auth/invalid-credential': '닉네임이나 비밀번호가 맞지 않습니다. 처음이면 가입하기를 누르세요', 'auth/wrong-password': '비밀번호가 맞지 않습니다', 'auth/user-not-found': '없는 닉네임입니다. 가입하기를 누르세요',
@@ -74,11 +68,13 @@ const NET = {
   enter(u) {
     if (this.user && this.user.uid === u.uid) { if (u.name) this.user.name = u.name; return this.entering; }
     this.drop(); this.user = { ...u }; this.kicked = this.synced = false; this.choice = null; this.presence();
-    this.offs.push(this.b.on('paid/' + u.uid, v => { this.paid = v && typeof v === 'object' ? v : {}; PAY.ready |= 1; this.changed(true); }, () => { }), ...PAY.enter(this.user));
+    this.offs.push(this.b.on('paid/' + u.uid, v => { this.paid = v && typeof v === 'object' ? v : {}; this.keepToxin(); }, () => { }));
     if (this.admin) this.offs.push(this.b.on('presence', p => { this.online = p ? Object.keys(p).length : 0; this.names = Object.values(p || {}).map(q => String(q && q.n || '').toLowerCase()); this.changed(); }, () => { }));
     return this.entering = this.sync();
   },
-  drop() { this.paid = {}; PAY.clear(); for (const f of this.offs) f(); this.offs = []; if (this.sessOff) this.sessOff(); this.sessOff = null; },
+  /* 예전에 받은 맹독은 내 글러브로 옮겨 준다 */
+  keepToxin() { if (!this.synced || !this.paid.toxin || Save.d.gloves.includes('toxin')) return; Save.d.gloves.push('toxin'); Save.put(); this.changed(true); },
+  drop() { this.paid = {}; for (const f of this.offs) f(); this.offs = []; if (this.sessOff) this.sessOff(); this.sessOff = null; },
   /* wipe: 직접 로그아웃했을 때만 이 기기를 새 기록으로 되돌린다 */
   exit(wipe) {
     clearTimeout(this.timer); this.timer = 0; this.drop(); this.user = null; this.synced = this.kicked = false; this.choice = null; this.online = 0; VS.leave();
@@ -111,7 +107,7 @@ const NET = {
   },
   adopt(s, at) {
     const { sound, calm, intro } = Save.d; if (s !== Save.d) Save.d = { ...Save.read(s), sound, calm, intro };
-    this.choice = null; this.synced = true; this.acct({ uid: this.user.uid, at }); Save.put(); this.flush().catch(() => { }); this.changed(true);
+    this.choice = null; this.synced = true; this.acct({ uid: this.user.uid, at }); Save.put(); this.keepToxin(); this.flush().catch(() => { }); this.changed(true);
   },
   mark() { if (this.synced && !this.kicked && !this.timer) this.timer = setTimeout(() => this.flush().catch(() => { }), 3000); },
   async flush() {
@@ -121,7 +117,7 @@ const NET = {
     if (this.user && this.user.uid === uid && this.synced) this.acct({ uid, at });
   },
   /* 화면을 새 상태로. 입력 중인 칸은 건드리지 않는다 */
-  changed(all) { if (typeof Game === 'undefined' || !Game.ready) return; const n = UI.name; if (n === 'menu' || n === 'admin' || all && ['shop', 'gym', 'road', 'card', 'endless', 'account'].includes(n)) UI[n](); }
+  changed(all) { if (typeof Game === 'undefined' || !Game.ready) return; const n = UI.name; if (n === 'menu' || n === 'admin' || all && ['shop', 'road', 'card', 'endless', 'account'].includes(n)) UI[n](); }
 };
 addEventListener('online', () => NET.start());
 addEventListener('pagehide', () => { if (NET.timer) NET.flush().catch(() => { }); });

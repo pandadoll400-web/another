@@ -49,12 +49,7 @@ const VS = {
   profile() { const d = Save.d; return { name: NET.user.name, st: d.st, glove: myGlove().id, equip: d.equip, w: d.vs.w, l: d.vs.l }; },
   clean(p) {                                     // 상대가 보낸 값은 정해진 범위로 맞춘다
     p = p && typeof p === 'object' ? p : {}; const st = {}, q = p.st || {}; for (const k of ['pow', 'spd', 'hp', 'sta']) st[k] = clamp(Math.floor(num(q[k])), 0, TRAIN_MAX);
-    return { name: NICK_RE.test(p.name) ? p.name : '상대', st, glove: gloveOf(p.glove).id, equip: (Array.isArray(p.equip) ? p.equip : []).slice(0, 2).filter(id => SKILLS.some(s => s.id === id)), w: Math.max(0, Math.floor(num(p.w))), l: Math.max(0, Math.floor(num(p.l))) };
-  },
-  /* 친구가 낀 산 글러브와 VIP는 서버에서 확인한다. 산 적이 없으면 기본 글러브로 싸운다 */
-  async prove(p) {
-    let paid = null; try { const who = await inTime(NET.b.get(`rooms/${this.code}/${this.host ? 'g' : 'h'}/u`), 5000); if (who) paid = await inTime(NET.b.get('paid/' + who), 5000); } catch (e) { }
-    if (gloveOf(p.glove).cash && !(paid && paid[p.glove])) p.glove = 'basic'; p.vip = vipOf(paid).name;
+    return { name: NICK_RE.test(p.name) ? p.name : '상대', st, glove: gloveOf(p.glove).id, equip: (Array.isArray(p.equip) ? p.equip : []).slice(0, 1).filter(id => SKILLS.some(s => s.id === id)), w: Math.max(0, Math.floor(num(p.w))), l: Math.max(0, Math.floor(num(p.l))) };
   },
   open(code, host) {
     const mine = this.link = new Link(code, host, { up: () => { this.rx = performance.now(); mine.send({ k: 'hi', p: this.profile() }); }, msg: o => { if (this.link === mine) { this.rx = performance.now(); this.take(o); } }, lost: () => { if (this.link === mine) this.ended('lost'); } });
@@ -86,12 +81,12 @@ const VS = {
   },
   begin() {                                      // 양쪽이 같은 때에 시작
     this.again = [false, false]; this.inp = { mv: 0, g: false, w: '' }; this.sentI = ''; this.playing = true; this.warned = false; const mine = this.clean(this.profile()), p = this.peer;
-    Game.start({ kind: 'versus', i: 0, me: this.boxer(mine, 490, 1, true), you: this.boxer(p, 790, -1, false), foe: { name: p.name, tag: `${p.vip ? p.vip + ', ' : ''}${p.w}승 ${p.l}패, ${gloveOf(p.glove).name}`, venue: 1 } }); Game.fight.versus = true;
+    Game.start({ kind: 'versus', i: 0, me: this.boxer(mine, 490, 1, true), you: this.boxer(p, 790, -1, false), foe: { name: p.name, tag: `${p.w}승 ${p.l}패, ${gloveOf(p.glove).name}`, venue: 1 } }); Game.fight.versus = true;
   },
   ready(i) { this.again[i] = true; if (this.host && this.again[0] && this.again[1]) { this.link.send({ k: 'start', fair: this.fair }); this.begin(); } },
   take(o) {
     const g = Game.fight;
-    if (o.k === 'hi') { if (this.peer) return; const L = this.link; this.peer = this.clean(o.p); this.proof = this.prove(this.peer); if (this.host) this.proof.then(() => { if (this.link !== L) return; L.send({ k: 'start', fair: this.fair }); this.begin(); }); }
+    if (o.k === 'hi') { if (this.peer) return; const L = this.link; this.peer = this.clean(o.p); if (this.host) { L.send({ k: 'start', fair: this.fair }); this.begin(); } }
     else if (o.k === 'bye') this.ended('bye');
     else if (o.k === 'again') this.ready(1);
     else if (this.host) {
@@ -101,7 +96,7 @@ const VS = {
         else if (o.id === 'venom') g.morph(Game.foe); else if (EVADES.includes(o.id)) g.evade(Game.foe, o.id); else if (MOVES[o.id] && (this.peer.equip.includes(o.id) || !SKILLS.some(s => s.id === o.id))) g.act(Game.foe, o.id);
       }
     }
-    else if (o.k === 'start' && this.peer) { const L = this.link; this.fair = !!o.fair; this.proof.then(() => { if (this.link === L) this.begin(); }); }
+    else if (o.k === 'start' && this.peer) { this.fair = !!o.fair; this.begin(); }
     else if (o.k === 's' && this.playing && g) this.apply(o);
     else if (o.k === 'e' && this.playing && g) this.event(o);
   },

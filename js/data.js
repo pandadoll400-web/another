@@ -27,6 +27,8 @@ const MOVES = {
   finalUpper:      { name: '라스트 어퍼',    dmg: [32], cost: 20, cd: 3, range: 262, lv: 'upper', weight: 1.2, react: 'hitUpper', lunge: 130, spirit: 100 }
 };
 
+/* 궁극기는 누구나 처음부터 쓴다. 상점에서 고르는 기술과 따로 E에 있다 */
+const ULT = { id: 'finalUpper', desc: '기세를 모두 태우는 한 방. 기세가 가득 차야 나간다. 누구나 처음부터 쓸 수 있다.', when: '승부를 걸 때' };
 const SKILLS = [
   { id: 'doubleJab',       price: 300,  desc: '두 번째 잽이 한 발 더 깊이 들어간다.', when: '거리를 좁힐 때' },
   { id: 'checkHook',       price: 550,  desc: '물러서며 돌려 친다. 맞은 상대는 멀리 밀려난다.', when: '몰아붙이는 상대에게' },
@@ -35,8 +37,7 @@ const SKILLS = [
   { id: 'spinKick',        price: 1300, desc: '한 바퀴 돌아 뒤꿈치를 꽂는다. 맞은 상대는 멀리 밀려난다.', when: '거리가 벌어졌을 때' },
   { id: 'counterStraight', price: 1500, desc: '몸을 빼서 흘린 뒤 받아친다. 맞으면 반드시 카운터.', when: '상대가 먼저 뻗을 때' },
   { id: 'dashUpper',       price: 2000, desc: '펀치 밑으로 파고들어 턱을 올린다.', when: '멀리서 단번에' },
-  { id: 'dempsey',         price: 2800, desc: '몸을 흔들며 좌우로 네 번. 흔드는 동안 얼굴 공격을 피한다.', when: '끝낼 기회가 왔을 때' },
-  { id: 'finalUpper',      price: 4000, desc: '기세를 모두 태우는 한 방. 기세가 가득 차야 나간다.', when: '승부를 걸 때' }
+  { id: 'dempsey',         price: 2800, desc: '몸을 흔들며 좌우로 네 번. 흔드는 동안 얼굴 공격을 피한다.', when: '끝낼 기회가 왔을 때' }
 ];
 
 SKILLS.push({ id: 'anotherRush', price: 0, road: true, desc: '잽, 스트레이트, 하이킥이 한 호흡에 이어진다. 살 수 없는 기술.', when: '트로피 진척도의 마지막 보상' });
@@ -47,7 +48,7 @@ const ROAD = [
   { at: 30, money: 300 }, { at: 60, shard: 'doubleJab', n: 5 }, { at: 90, shard: 'liver', n: 5 }, { at: 125, shard: 'doubleJab', n: 5 },
   { at: 160, shard: 'spinKick', n: 5 }, { at: 200, skill: 'checkHook' }, { at: 250, shard: 'guardBreak', n: 5 }, { at: 300, money: 1500 },
   { at: 360, shard: 'counterStraight', n: 5 }, { at: 420, shard: 'spinKick', n: 5 }, { at: 500, shard: 'dashUpper', n: 5 }, { at: 580, shard: 'dempsey', n: 5 },
-  { at: 670, money: 3000 }, { at: 760, shard: 'finalUpper', n: 5 }, { at: 880, skill: 'anotherRush' }
+  { at: 670, money: 3000 }, { at: 760, shard: 'dempsey', n: 5 }, { at: 880, skill: 'anotherRush' }
 ];
 const trophyFor = (kind, again, n, ko) => (kind === 'endless' ? 20 + Math.min(20, n * 2) : again ? 15 : 30) + (ko ? 5 : 0);
 const skillPrice = (s, have = 0) => Math.round(s.price * (1 - Math.min(have, SHARD_NEED) / SHARD_NEED) / 10) * 10;
@@ -60,6 +61,9 @@ const TRAIN = [
 ];
 const TRAIN_MAX = 20;
 const ENDLESS_AT = 15;           // 이만큼 이겨야 끝없는 도전이 열린다
+/* 어드민의 수련장: 때린 방법에 맞는 능력이 오른다. 단계가 높을수록 더 많이 때려야 한다 */
+const DOJO = { name: '수련 상대', tag: '가만히 서 있는다', line: '', venue: 0, prize: 0, st: { pow: 0, spd: 0, hp: 0, sta: 0 } };
+const dojoStat = m => m === MOVES.jab || m === MOVES.doubleJab ? 'spd' : m.kick ? 'sta' : m.lv === 'body' ? 'hp' : 'pow', dojoNeed = lv => 10 + lv * 2;
 const trainCost = lv => 80 + lv * 55 + lv * lv * 8;
 
 const RED = [156, 22, 30], IVORY = [224, 212, 188], INK = [36, 33, 36];
@@ -139,7 +143,10 @@ FOES.push(
 /* 끝없는 도전: 앞선 상대들의 성향을 섞고 능력치를 계속 올린다 */
 const E_FAMILY = ['도', '남', '표', '구', '석', '옥', '채', '피'], E_GIVEN = ['건영', '상철', '윤재', '태오', '기혁', '우람', '세찬', '민복'];
 /* 상대의 실력을 한꺼번에 조절한다. react는 클수록 느리고 나머지는 작을수록 쉽다. lull은 몰아친 뒤 쉬는 시간(초) */
-const softer = ai => ({ ...ai, react: ai.react * 1.27, aggr: ai.aggr * .83, guard: ai.guard * .8, weave: ai.weave * .88, counter: ai.counter * .85, adapt: ai.adapt * .85, lull: .46 });
+const softer = (ai, e = 0) => ({ ...ai, react: ai.react * 1.27 * (1 + e * .9), aggr: ai.aggr * .83 * (1 - e * .45), guard: ai.guard * .8 * (1 - e * .5), weave: ai.weave * .88 * (1 - e * .7), counter: ai.counter * .85 * (1 - e * .7), adapt: ai.adapt * .85 * (1 - e * .7), lull: .46 + e * .6, combos: e > .4 ? ai.combos.map(q => q.slice(0, 2)) : ai.combos });
+/* 초반 상대는 몸도 약하다. GENTLE은 첫 상대부터의 쉬운 정도(0이면 그대로, 1이면 아주 쉽다) */
+const GENTLE = [.4, .35, .64, .43, .59, .7], easeOf = i => GENTLE[i] || 0;
+const weaken = (foe, e) => { foe.pow *= 1 - e * .4; foe.maxHp *= 1 - e * .35; foe.hp = foe.maxHp; };
 /* 상대의 스태미나는 차는 속도도 최대치도 나를 넘지 못한다 */
 const evenStamina = (me, foe) => { foe.regen = Math.min(foe.regen, me.regen); foe.maxSt = Math.min(foe.maxSt, me.maxSt); foe.st = Math.min(foe.st, foe.maxSt); };
 function endlessFoe(n) {
